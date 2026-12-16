@@ -5,12 +5,25 @@ import NewsFeed from './components/NewsFeed';
 import Footer from './components/Footer';
 import ShareModal from './components/ShareModal';
 import { extraSamplePosts, initialPosts } from './data/posts';
+import {
+  clearStoredSocialData,
+  loadStoredAuthor,
+  loadStoredHiddenIds,
+  loadStoredPosts,
+  loadStoredTheme,
+  saveStoredAuthor,
+  saveStoredHiddenIds,
+  saveStoredPosts,
+  saveStoredTheme,
+  STORAGE_KEYS,
+} from './data/storage';
 
 function App() {
-  const [posts, setPosts] = useState(initialPosts);
+  const [posts, setPosts] = useState(loadStoredPosts);
   const [showFeed, setShowFeed] = useState(true);
-  const [theme, setTheme] = useState('light');
-  const [hiddenIds, setHiddenIds] = useState([]);
+  const [theme, setTheme] = useState(loadStoredTheme);
+  const [hiddenIds, setHiddenIds] = useState(loadStoredHiddenIds);
+  const [currentUser, setCurrentUser] = useState(loadStoredAuthor);
   const [sharingPostId, setSharingPostId] = useState(null);
 
   console.log('Render App');
@@ -18,12 +31,54 @@ function App() {
   const visiblePosts = posts.filter((post) => !hiddenIds.includes(post.id));
   const sharingPost = posts.find((post) => post.id === sharingPostId) || null;
 
+  // Persist posts, hiddenIds, theme, and commenter name automatically to localStorage
+  useEffect(() => {
+    saveStoredPosts(posts);
+  }, [posts]);
+
+  useEffect(() => {
+    saveStoredHiddenIds(hiddenIds);
+  }, [hiddenIds]);
+
+  useEffect(() => {
+    saveStoredAuthor(currentUser);
+  }, [currentUser]);
+
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
+    saveStoredTheme(theme);
   }, [theme]);
 
   useEffect(() => {
     document.title = 'Letters Social';
+  }, []);
+
+  // Real-time cross-tab synchronization when commenting/liking in another tab
+  useEffect(() => {
+    function handleStorageSync(e) {
+      if (e.key === STORAGE_KEYS.POSTS && e.newValue) {
+        try {
+          const synced = JSON.parse(e.newValue);
+          if (Array.isArray(synced)) setPosts(synced);
+        } catch {
+          // Ignore malformed storage payload
+        }
+      }
+      if (e.key === STORAGE_KEYS.HIDDEN && e.newValue) {
+        try {
+          const syncedHidden = JSON.parse(e.newValue);
+          if (Array.isArray(syncedHidden)) setHiddenIds(syncedHidden);
+        } catch {
+          // Ignore malformed storage payload
+        }
+      }
+      if (e.key === STORAGE_KEYS.AUTHOR && e.newValue) {
+        setCurrentUser(e.newValue);
+      }
+    }
+
+    window.addEventListener('storage', handleStorageSync);
+    return () => window.removeEventListener('storage', handleStorageSync);
   }, []);
 
   function handleLike(id) {
@@ -41,13 +96,18 @@ function App() {
   }
 
   function handleAddComment(id, text) {
+    const now = Date.now();
+    const d = new Date(now);
+    const time = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
     const newComment = {
-      id: `c-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-      author: 'Lê Hải Hoàng',
-      time: 'Vừa xong',
+      id: `c-${now}-${Math.random().toString(36).slice(2, 6)}`,
+      author: currentUser,
+      time,
+      createdAt: now,
       text,
       likes: 0,
       liked: false,
+      edited: false,
       isSelf: true,
     };
     setPosts((prev) =>
@@ -56,6 +116,20 @@ function App() {
           ? { ...post, comments: [...(post.comments || []), newComment] }
           : post,
       ),
+    );
+  }
+
+  function handleEditComment(postId, commentId, newText) {
+    setPosts((prev) =>
+      prev.map((post) => {
+        if (post.id !== postId) return post;
+        return {
+          ...post,
+          comments: (post.comments || []).map((cmt) =>
+            cmt.id === commentId ? { ...cmt, text: newText, edited: true } : cmt,
+          ),
+        };
+      }),
     );
   }
 
@@ -115,10 +189,20 @@ function App() {
 
   function handleToggleExtraPosts() {
     if (hasExtraPosts) {
-      setPosts((prev) => prev.slice(0, initialPosts.length));
+      setPosts((prev) => prev.filter((p) => p.id <= 5));
     } else {
-      setPosts((prev) => [...prev, ...extraSamplePosts]);
+      setPosts((prev) => {
+        const existingIds = new Set(prev.map((p) => p.id));
+        const toAdd = extraSamplePosts.filter((p) => !existingIds.has(p.id));
+        return [...prev, ...toAdd];
+      });
     }
+  }
+
+  function handleResetAllData() {
+    clearStoredSocialData();
+    setPosts(initialPosts);
+    setHiddenIds([]);
   }
 
   return (
@@ -178,13 +262,27 @@ function App() {
               </button>
             )}
           </div>
+
+          <button
+            type="button"
+            className="btn btn-secondary"
+            onClick={handleResetAllData}
+            title="Xóa dữ liệu đã lưu trong trình duyệt và trả về mặc định"
+            style={{ fontSize: '0.8rem', padding: '8px 12px', minHeight: '38px' }}
+          >
+            <RotateCcw size={14} aria-hidden="true" />
+            Đặt lại dữ liệu
+          </button>
         </div>
 
         {showFeed && (
           <NewsFeed
             posts={visiblePosts}
+            currentUser={currentUser}
+            onChangeCurrentUser={setCurrentUser}
             onLike={handleLike}
             onAddComment={handleAddComment}
+            onEditComment={handleEditComment}
             onToggleCommentLike={handleToggleCommentLike}
             onDeleteComment={handleDeleteComment}
             onOpenShare={(id) => setSharingPostId(id)}

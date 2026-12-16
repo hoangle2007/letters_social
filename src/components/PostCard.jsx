@@ -2,17 +2,21 @@ import { useEffect, useRef, useState } from 'react';
 import {
   Bookmark,
   Check,
+  CornerDownRight,
   EyeOff,
   Globe,
   Heart,
   Link2,
   MessageCircle,
   MoreHorizontal,
+  Pencil,
   Send,
   Share2,
   ThumbsUp,
   Trash2,
+  X,
 } from 'lucide-react';
+import { formatCommentTime } from '../data/storage';
 
 const AVATAR_GRADIENTS = [
   'linear-gradient(135deg, #2563eb, #4f46e5)',
@@ -25,15 +29,18 @@ const AVATAR_GRADIENTS = [
 const SPARK_ANGLES = [0, 60, 120, 180, 240, 300];
 
 function getInitials(fullName) {
-  const parts = fullName.trim().split(/\s+/);
+  const parts = (fullName || 'U').trim().split(/\s+/);
   if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
   return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
 }
 
 function PostCard({
   post,
+  currentUser,
+  onChangeCurrentUser,
   onLike,
   onAddComment,
+  onEditComment,
   onToggleCommentLike,
   onDeleteComment,
   onOpenShare,
@@ -43,6 +50,10 @@ function PostCard({
   const [animState, setAnimState] = useState({ type: null, seq: 0 });
   const [showComments, setShowComments] = useState(false);
   const [commentText, setCommentText] = useState('');
+  const [editingCommentId, setEditingCommentId] = useState(null);
+  const [editingText, setEditingText] = useState('');
+  const [editingName, setEditingName] = useState(false);
+  const [nameDraft, setNameDraft] = useState(currentUser);
   const [menuOpen, setMenuOpen] = useState(false);
   const [toastMsg, setToastMsg] = useState('');
 
@@ -50,6 +61,10 @@ function PostCard({
   const commentInputRef = useRef(null);
 
   console.log('Render PostCard:', post.id);
+
+  useEffect(() => {
+    setNameDraft(currentUser);
+  }, [currentUser]);
 
   useEffect(() => {
     if (!menuOpen) return undefined;
@@ -91,6 +106,36 @@ function PostCard({
     setCommentText('');
     setShowComments(true);
     setTimeout(() => commentInputRef.current?.focus(), 20);
+  }
+
+  function handleReplyComment(authorName) {
+    setShowComments(true);
+    setCommentText((prev) => {
+      const prefix = `@${authorName} `;
+      return prev.startsWith(prefix) ? prev : `${prefix}${prev}`;
+    });
+    setTimeout(() => commentInputRef.current?.focus(), 30);
+  }
+
+  function handleStartEdit(cmt) {
+    setEditingCommentId(cmt.id);
+    setEditingText(cmt.text);
+  }
+
+  function handleSaveEdit(e, commentId) {
+    e.preventDefault();
+    const trimmed = editingText.trim();
+    if (!trimmed) return;
+    onEditComment(post.id, commentId, trimmed);
+    setEditingCommentId(null);
+    setEditingText('');
+  }
+
+  function handleSaveUserName(e) {
+    e.preventDefault();
+    const cleaned = nameDraft.trim() || 'Lê Hải Hoàng';
+    onChangeCurrentUser(cleaned);
+    setEditingName(false);
   }
 
   function handleCopyLink() {
@@ -332,54 +377,155 @@ function PostCard({
         </button>
       </div>
 
-      {/* Facebook-style Comments Section */}
+      {/* Facebook-style Persistent Comments Section */}
       {showComments && (
         <div className="fb-comments-section">
+          {/* Active Commenter Identity Bar */}
+          <div className="fb-commenter-bar">
+            {editingName ? (
+              <form className="fb-name-edit-form" onSubmit={handleSaveUserName}>
+                <input
+                  type="text"
+                  className="fb-name-input"
+                  value={nameDraft}
+                  onChange={(e) => setNameDraft(e.target.value)}
+                  placeholder="Nhập tên hiển thị..."
+                  maxLength={40}
+                  autoFocus
+                />
+                <button type="submit" className="fb-comment-mini-btn liked">
+                  Lưu tên
+                </button>
+                <button
+                  type="button"
+                  className="fb-comment-mini-btn"
+                  onClick={() => {
+                    setNameDraft(currentUser);
+                    setEditingName(false);
+                  }}
+                >
+                  Hủy
+                </button>
+              </form>
+            ) : (
+              <div className="fb-commenter-info">
+                <span>
+                  Bình luận với tên: <strong>{currentUser}</strong>
+                </span>
+                <button
+                  type="button"
+                  className="fb-comment-mini-btn"
+                  onClick={() => setEditingName(true)}
+                >
+                  <Pencil size={11} aria-hidden="true" />
+                  Đổi tên
+                </button>
+              </div>
+            )}
+            <span className="fb-saved-status">Tự động lưu</span>
+          </div>
+
           {comments.length > 0 ? (
             <ul className="fb-comment-list">
-              {comments.map((cmt) => (
-                <li key={cmt.id} className="fb-comment-item">
-                  <div
-                    className={`fb-comment-avatar ${cmt.isSelf ? 'self' : ''}`}
-                    aria-hidden="true"
-                  >
-                    {getInitials(cmt.author)}
-                  </div>
-                  <div className="fb-comment-body">
-                    <div className="fb-comment-bubble">
-                      <strong>{cmt.author}</strong>
-                      <p>{cmt.text}</p>
-                      {cmt.likes > 0 && (
-                        <span className="fb-comment-like-badge">
-                          <Heart size={10} fill="#ffffff" color="#ffffff" aria-hidden="true" />
-                          <span>{cmt.likes}</span>
-                        </span>
-                      )}
+              {comments.map((cmt) => {
+                const isEditingThis = editingCommentId === cmt.id;
+                return (
+                  <li key={cmt.id} className="fb-comment-item">
+                    <div
+                      className={`fb-comment-avatar ${cmt.isSelf ? 'self' : ''}`}
+                      aria-hidden="true"
+                    >
+                      {getInitials(cmt.author)}
                     </div>
-                    <div className="fb-comment-meta-actions">
-                      <span className="fb-comment-time">{cmt.time}</span>
-                      <button
-                        type="button"
-                        className={`fb-comment-mini-btn ${cmt.liked ? 'liked' : ''}`}
-                        onClick={() => onToggleCommentLike(post.id, cmt.id)}
-                      >
-                        {cmt.liked ? 'Đã thích' : 'Thích'}
-                      </button>
-                      {cmt.isSelf && (
+                    <div className="fb-comment-body">
+                      {isEditingThis ? (
+                        <form
+                          className="fb-edit-cmt-form"
+                          onSubmit={(e) => handleSaveEdit(e, cmt.id)}
+                        >
+                          <input
+                            type="text"
+                            className="fb-comment-input"
+                            value={editingText}
+                            onChange={(e) => setEditingText(e.target.value)}
+                            autoFocus
+                          />
+                          <button
+                            type="submit"
+                            className="fb-comment-send"
+                            disabled={!editingText.trim()}
+                            aria-label="Lưu chỉnh sửa"
+                          >
+                            <Check size={14} aria-hidden="true" />
+                          </button>
+                          <button
+                            type="button"
+                            className="fb-comment-cancel"
+                            onClick={() => setEditingCommentId(null)}
+                            aria-label="Hủy chỉnh sửa"
+                          >
+                            <X size={14} aria-hidden="true" />
+                          </button>
+                        </form>
+                      ) : (
+                        <div className="fb-comment-bubble">
+                          <strong>
+                            {cmt.author}
+                            {cmt.edited && <span className="fb-edited-tag"> (đã sửa)</span>}
+                          </strong>
+                          <p>{cmt.text}</p>
+                          {cmt.likes > 0 && (
+                            <span className="fb-comment-like-badge">
+                              <Heart size={10} fill="#ffffff" color="#ffffff" aria-hidden="true" />
+                              <span>{cmt.likes}</span>
+                            </span>
+                          )}
+                        </div>
+                      )}
+
+                      <div className="fb-comment-meta-actions">
+                        <span className="fb-comment-time">{formatCommentTime(cmt)}</span>
                         <button
                           type="button"
-                          className="fb-comment-mini-btn danger"
-                          onClick={() => onDeleteComment(post.id, cmt.id)}
-                          aria-label="Xóa bình luận"
+                          className={`fb-comment-mini-btn ${cmt.liked ? 'liked' : ''}`}
+                          onClick={() => onToggleCommentLike(post.id, cmt.id)}
                         >
-                          <Trash2 size={11} aria-hidden="true" />
-                          Xóa
+                          {cmt.liked ? 'Đã thích' : 'Thích'}
                         </button>
-                      )}
+                        <button
+                          type="button"
+                          className="fb-comment-mini-btn"
+                          onClick={() => handleReplyComment(cmt.author)}
+                        >
+                          <CornerDownRight size={11} aria-hidden="true" />
+                          Trả lời
+                        </button>
+                        {cmt.isSelf && !isEditingThis && (
+                          <>
+                            <button
+                              type="button"
+                              className="fb-comment-mini-btn"
+                              onClick={() => handleStartEdit(cmt)}
+                            >
+                              <Pencil size={11} aria-hidden="true" />
+                              Sửa
+                            </button>
+                            <button
+                              type="button"
+                              className="fb-comment-mini-btn danger"
+                              onClick={() => onDeleteComment(post.id, cmt.id)}
+                              aria-label="Xóa bình luận"
+                            >
+                              <Trash2 size={11} aria-hidden="true" />
+                              Xóa
+                            </button>
+                          </>
+                        )}
+                      </div>
                     </div>
-                  </div>
-                </li>
-              ))}
+                  </li>
+                );
+              })}
             </ul>
           ) : (
             <p className="fb-comment-empty">
@@ -389,14 +535,14 @@ function PostCard({
 
           <form className="fb-comment-form" onSubmit={handleSubmitComment}>
             <div className="fb-comment-avatar self" aria-hidden="true">
-              LH
+              {getInitials(currentUser)}
             </div>
             <div className="fb-comment-input-wrap">
               <input
                 ref={commentInputRef}
                 type="text"
                 className="fb-comment-input"
-                placeholder="Viết bình luận công khai..."
+                placeholder={`Viết bình luận với tên ${currentUser}...`}
                 value={commentText}
                 onChange={(e) => setCommentText(e.target.value)}
                 aria-label={`Viết bình luận cho bài viết của ${post.author}`}

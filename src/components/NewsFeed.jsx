@@ -3,8 +3,11 @@ import PostCard from './PostCard';
 
 function NewsFeed({
   posts,
+  currentUser,
+  onChangeCurrentUser,
   onLike,
   onAddComment,
+  onEditComment,
   onToggleCommentLike,
   onDeleteComment,
   onOpenShare,
@@ -28,8 +31,11 @@ function NewsFeed({
         <PostCard
           key={post.id}
           post={post}
+          currentUser={currentUser}
+          onChangeCurrentUser={onChangeCurrentUser}
           onLike={onLike}
           onAddComment={onAddComment}
+          onEditComment={onEditComment}
           onToggleCommentLike={onToggleCommentLike}
           onDeleteComment={onDeleteComment}
           onOpenShare={onOpenShare}
