@@ -5,7 +5,9 @@ function NewsFeed({
   posts,
   onLike,
   onAddComment,
-  onShare,
+  onToggleCommentLike,
+  onDeleteComment,
+  onOpenShare,
   onToggleSave,
   onHidePost,
 }) {
@@ -28,7 +30,9 @@ function NewsFeed({
           post={post}
           onLike={onLike}
           onAddComment={onAddComment}
-          onShare={onShare}
+          onToggleCommentLike={onToggleCommentLike}
+          onDeleteComment={onDeleteComment}
+          onOpenShare={onOpenShare}
           onToggleSave={onToggleSave}
           onHidePost={onHidePost}
         />

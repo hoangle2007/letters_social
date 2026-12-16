@@ -1,0 +1,170 @@
+import { useEffect, useState } from 'react';
+import { Check, Globe, Heart, Link2, Share2, X } from 'lucide-react';
+
+const AVATAR_GRADIENTS = [
+  'linear-gradient(135deg, #2563eb, #4f46e5)',
+  'linear-gradient(135deg, #059669, #0d9488)',
+  'linear-gradient(135deg, #7c3aed, #6366f1)',
+  'linear-gradient(135deg, #db2777, #e11d48)',
+  'linear-gradient(135deg, #d97706, #ea580c)',
+];
+
+function getInitials(fullName) {
+  const parts = fullName.trim().split(/\s+/);
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+}
+
+function ShareModal({ post, onClose, onConfirmShare }) {
+  const [copied, setCopied] = useState(false);
+  const [sharedDone, setSharedDone] = useState(false);
+
+  useEffect(() => {
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
+    function handleKeyDown(e) {
+      if (e.key === 'Escape') onClose();
+    }
+    window.addEventListener('keydown', handleKeyDown);
+
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [onClose]);
+
+  if (!post) return null;
+
+  const avatarBg = AVATAR_GRADIENTS[(post.id - 1) % AVATAR_GRADIENTS.length];
+  const commentsCount = (post.comments || []).length;
+
+  function handleCopyLink() {
+    const shareUrl = `${window.location.origin}${window.location.pathname}#post-${post.id}`;
+    navigator.clipboard?.writeText(shareUrl).catch(() => {});
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1800);
+  }
+
+  function handleShareNow() {
+    onConfirmShare(post.id);
+    setSharedDone(true);
+    setTimeout(() => {
+      onClose();
+    }, 650);
+  }
+
+  return (
+    <div
+      className="share-backdrop"
+      role="dialog"
+      aria-modal="true"
+      aria-label={`Chia sẻ bài viết của ${post.author}`}
+      onClick={onClose}
+    >
+      <div
+        className="share-modal-card"
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* Top bar */}
+        <div className="share-modal-header">
+          <h3>Chia sẻ bài viết</h3>
+          <button
+            type="button"
+            className="share-close-btn"
+            onClick={onClose}
+            aria-label="Đóng cửa sổ chia sẻ"
+          >
+            <X size={18} aria-hidden="true" />
+          </button>
+        </div>
+
+        {/* Focused preview of ONLY the shared post */}
+        <article className="share-post-preview">
+          <div className="post-meta" style={{ marginBottom: '10px' }}>
+            <div className="post-author-wrap">
+              <div
+                className="post-avatar fb-avatar"
+                style={{ background: avatarBg }}
+                aria-hidden="true"
+              >
+                {getInitials(post.author)}
+              </div>
+              <div>
+                <strong className="post-author-name">{post.author}</strong>
+                <div className="fb-submeta">
+                  <span>{post.time}</span>
+                  <span aria-hidden="true">&middot;</span>
+                  <Globe size={12} aria-hidden="true" />
+                  <span>Công khai</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <p className="post-content fb-content" style={{ margin: '10px 0 12px' }}>
+            {post.content}
+          </p>
+
+          <div className="fb-stats-row" style={{ paddingBottom: 0 }}>
+            <span className="like-counter">
+              <span className="fb-reaction-circle">
+                <Heart size={11} color="#ffffff" fill="#ffffff" aria-hidden="true" />
+              </span>
+              <span>{post.likes}</span>
+            </span>
+            <div className="fb-stats-right">
+              <span>{commentsCount} bình luận</span>
+              <span aria-hidden="true">&middot;</span>
+              <span>{post.shares || 0} lượt chia sẻ</span>
+            </div>
+          </div>
+        </article>
+
+        {/* Share actions */}
+        <div className="share-modal-actions">
+          <button
+            type="button"
+            className="btn btn-secondary"
+            onClick={handleCopyLink}
+          >
+            {copied ? (
+              <>
+                <Check size={16} color="var(--color-accent)" aria-hidden="true" />
+                Đã sao chép link
+              </>
+            ) : (
+              <>
+                <Link2 size={16} aria-hidden="true" />
+                Sao chép liên kết
+              </>
+            )}
+          </button>
+
+          <button
+            type="button"
+            className="btn btn-primary"
+            onClick={handleShareNow}
+            disabled={sharedDone}
+          >
+            {sharedDone ? (
+              <>
+                <Check size={16} aria-hidden="true" />
+                Đã chia sẻ!
+              </>
+            ) : (
+              <>
+                <Share2 size={16} aria-hidden="true" />
+                Chia sẻ ngay
+              </>
+            )}
+          </button>
+        </div>
+
+        <p className="share-hint">Nhấn ra ngoài vùng bài viết hoặc phím Esc để quay lại bảng tin</p>
+      </div>
+    </div>
+  );
+}
+
+export default ShareModal;

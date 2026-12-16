@@ -1015,6 +1015,180 @@ summary:focus-visible {
   background: var(--color-primary-hover);
 }
 
+@keyframes commentSlideIn {
+  0% {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.fb-comment-item {
+  animation: commentSlideIn 220ms ease-out;
+}
+
+.fb-comment-bubble {
+  position: relative;
+}
+
+.fb-comment-like-badge {
+  position: absolute;
+  right: -8px;
+  bottom: -6px;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: var(--color-heart);
+  color: #ffffff;
+  font-size: 0.68rem;
+  font-weight: 700;
+  box-shadow: 0 2px 6px rgba(225, 29, 72, 0.35);
+}
+
+.fb-comment-meta-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-left: 10px;
+}
+
+.fb-comment-time {
+  padding-left: 0;
+}
+
+.fb-comment-mini-btn {
+  border: 0;
+  background: transparent;
+  padding: 2px 4px;
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--color-muted-fg);
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.fb-comment-mini-btn:hover {
+  text-decoration: underline;
+  color: var(--color-fg);
+}
+
+.fb-comment-mini-btn.liked {
+  color: var(--color-heart);
+}
+
+.fb-comment-mini-btn.danger:hover {
+  color: var(--color-heart);
+}
+
+/* Share Popup Overlay Modal (Focuses ONLY on the shared post) */
+@keyframes shareOverlayFade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes shareCardPop {
+  0% {
+    opacity: 0;
+    transform: scale(0.92) translateY(12px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+.share-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: rgba(15, 23, 42, 0.68);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  animation: shareOverlayFade 180ms ease-out;
+}
+
+.share-modal-card {
+  width: 100%;
+  max-width: 560px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 20px;
+  padding: 18px 20px 16px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  animation: shareCardPop 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.share-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.share-modal-header h3 {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: 1.3rem;
+  color: var(--color-fg);
+}
+
+.share-close-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 0;
+  background: var(--color-surface-subtle);
+  color: var(--color-muted-fg);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+.share-close-btn:hover {
+  background: var(--color-border);
+  color: var(--color-fg);
+}
+
+.share-post-preview {
+  background: var(--color-surface-subtle);
+  border: 1px solid var(--color-border);
+  border-radius: 16px;
+  padding: 16px;
+}
+
+.share-modal-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.share-hint {
+  margin: 0;
+  text-align: center;
+  font-size: 0.76rem;
+  color: var(--color-muted-fg);
+}
+
 .btn-like:active {
   transform: scale(0.94);
 }

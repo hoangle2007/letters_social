@@ -3,6 +3,7 @@ import { Eye, EyeOff, PlusCircle, RotateCcw } from 'lucide-react';
 import Header from './components/Header';
 import NewsFeed from './components/NewsFeed';
 import Footer from './components/Footer';
+import ShareModal from './components/ShareModal';
 import { extraSamplePosts, initialPosts } from './data/posts';
 
 function App() {
@@ -10,10 +11,12 @@ function App() {
   const [showFeed, setShowFeed] = useState(true);
   const [theme, setTheme] = useState('light');
   const [hiddenIds, setHiddenIds] = useState([]);
+  const [sharingPostId, setSharingPostId] = useState(null);
 
   console.log('Render App');
 
   const visiblePosts = posts.filter((post) => !hiddenIds.includes(post.id));
+  const sharingPost = posts.find((post) => post.id === sharingPostId) || null;
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
@@ -38,13 +41,14 @@ function App() {
   }
 
   function handleAddComment(id, text) {
-    const now = new Date();
-    const time = now.toTimeString().slice(0, 5);
     const newComment = {
-      id: `c-${Date.now()}`,
+      id: `c-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
       author: 'Lê Hải Hoàng',
-      time,
+      time: 'Vừa xong',
       text,
+      likes: 0,
+      liked: false,
+      isSelf: true,
     };
     setPosts((prev) =>
       prev.map((post) =>
@@ -55,7 +59,39 @@ function App() {
     );
   }
 
-  function handleShare(id) {
+  function handleToggleCommentLike(postId, commentId) {
+    setPosts((prev) =>
+      prev.map((post) => {
+        if (post.id !== postId) return post;
+        return {
+          ...post,
+          comments: (post.comments || []).map((cmt) =>
+            cmt.id === commentId
+              ? {
+                  ...cmt,
+                  liked: !cmt.liked,
+                  likes: cmt.liked ? Math.max(0, (cmt.likes || 0) - 1) : (cmt.likes || 0) + 1,
+                }
+              : cmt,
+          ),
+        };
+      }),
+    );
+  }
+
+  function handleDeleteComment(postId, commentId) {
+    setPosts((prev) =>
+      prev.map((post) => {
+        if (post.id !== postId) return post;
+        return {
+          ...post,
+          comments: (post.comments || []).filter((cmt) => cmt.id !== commentId),
+        };
+      }),
+    );
+  }
+
+  function handleConfirmShare(id) {
     setPosts((prev) =>
       prev.map((post) =>
         post.id === id ? { ...post, shares: (post.shares || 0) + 1 } : post,
@@ -149,7 +185,9 @@ function App() {
             posts={visiblePosts}
             onLike={handleLike}
             onAddComment={handleAddComment}
-            onShare={handleShare}
+            onToggleCommentLike={handleToggleCommentLike}
+            onDeleteComment={handleDeleteComment}
+            onOpenShare={(id) => setSharingPostId(id)}
             onToggleSave={handleToggleSave}
             onHidePost={handleHidePost}
           />
@@ -157,6 +195,14 @@ function App() {
       </main>
 
       <Footer />
+
+      {sharingPost && (
+        <ShareModal
+          post={sharingPost}
+          onClose={() => setSharingPostId(null)}
+          onConfirmShare={handleConfirmShare}
+        />
+      )}
     </>
   );
 }

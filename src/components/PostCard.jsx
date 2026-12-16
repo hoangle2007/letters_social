@@ -11,6 +11,7 @@ import {
   Send,
   Share2,
   ThumbsUp,
+  Trash2,
 } from 'lucide-react';
 
 const AVATAR_GRADIENTS = [
@@ -29,7 +30,16 @@ function getInitials(fullName) {
   return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
 }
 
-function PostCard({ post, onLike, onAddComment, onShare, onToggleSave, onHidePost }) {
+function PostCard({
+  post,
+  onLike,
+  onAddComment,
+  onToggleCommentLike,
+  onDeleteComment,
+  onOpenShare,
+  onToggleSave,
+  onHidePost,
+}) {
   const [animState, setAnimState] = useState({ type: null, seq: 0 });
   const [showComments, setShowComments] = useState(false);
   const [commentText, setCommentText] = useState('');
@@ -67,7 +77,7 @@ function PostCard({ post, onLike, onAddComment, onShare, onToggleSave, onHidePos
     setShowComments((prev) => {
       const next = !prev;
       if (next) {
-        setTimeout(() => commentInputRef.current?.focus(), 40);
+        setTimeout(() => commentInputRef.current?.focus(), 50);
       }
       return next;
     });
@@ -80,13 +90,7 @@ function PostCard({ post, onLike, onAddComment, onShare, onToggleSave, onHidePos
     onAddComment(post.id, trimmed);
     setCommentText('');
     setShowComments(true);
-  }
-
-  function handleShareClick() {
-    onShare(post.id);
-    const shareUrl = `${window.location.origin}${window.location.pathname}#post-${post.id}`;
-    navigator.clipboard?.writeText(shareUrl).catch(() => {});
-    flashToast('Đã chia sẻ bài viết & sao chép liên kết!');
+    setTimeout(() => commentInputRef.current?.focus(), 20);
   }
 
   function handleCopyLink() {
@@ -224,7 +228,13 @@ function PostCard({ post, onLike, onAddComment, onShare, onToggleSave, onHidePos
             {comments.length} bình luận
           </button>
           <span aria-hidden="true">&middot;</span>
-          <span>{post.shares || 0} lượt chia sẻ</span>
+          <button
+            type="button"
+            className="fb-stat-link"
+            onClick={() => onOpenShare(post.id)}
+          >
+            {post.shares || 0} lượt chia sẻ
+          </button>
         </div>
       </div>
 
@@ -311,11 +321,11 @@ function PostCard({ post, onLike, onAddComment, onShare, onToggleSave, onHidePos
           <span>Bình luận</span>
         </button>
 
-        {/* 3. Share Button */}
+        {/* 3. Share Button -> Opens Focused Post Popup */}
         <button
           type="button"
           className="fb-action-btn"
-          onClick={handleShareClick}
+          onClick={() => onOpenShare(post.id)}
         >
           <Share2 size={17} aria-hidden="true" />
           <span>Chia sẻ</span>
@@ -329,21 +339,52 @@ function PostCard({ post, onLike, onAddComment, onShare, onToggleSave, onHidePos
             <ul className="fb-comment-list">
               {comments.map((cmt) => (
                 <li key={cmt.id} className="fb-comment-item">
-                  <div className="fb-comment-avatar" aria-hidden="true">
+                  <div
+                    className={`fb-comment-avatar ${cmt.isSelf ? 'self' : ''}`}
+                    aria-hidden="true"
+                  >
                     {getInitials(cmt.author)}
                   </div>
                   <div className="fb-comment-body">
                     <div className="fb-comment-bubble">
                       <strong>{cmt.author}</strong>
                       <p>{cmt.text}</p>
+                      {cmt.likes > 0 && (
+                        <span className="fb-comment-like-badge">
+                          <Heart size={10} fill="#ffffff" color="#ffffff" aria-hidden="true" />
+                          <span>{cmt.likes}</span>
+                        </span>
+                      )}
                     </div>
-                    <span className="fb-comment-time">{cmt.time}</span>
+                    <div className="fb-comment-meta-actions">
+                      <span className="fb-comment-time">{cmt.time}</span>
+                      <button
+                        type="button"
+                        className={`fb-comment-mini-btn ${cmt.liked ? 'liked' : ''}`}
+                        onClick={() => onToggleCommentLike(post.id, cmt.id)}
+                      >
+                        {cmt.liked ? 'Đã thích' : 'Thích'}
+                      </button>
+                      {cmt.isSelf && (
+                        <button
+                          type="button"
+                          className="fb-comment-mini-btn danger"
+                          onClick={() => onDeleteComment(post.id, cmt.id)}
+                          aria-label="Xóa bình luận"
+                        >
+                          <Trash2 size={11} aria-hidden="true" />
+                          Xóa
+                        </button>
+                      )}
+                    </div>
                   </div>
                 </li>
               ))}
             </ul>
           ) : (
-            <p className="fb-comment-empty">Chưa có bình luận nào. Hãy là người đầu tiên bình luận!</p>
+            <p className="fb-comment-empty">
+              Chưa có bình luận nào. Hãy là người đầu tiên bình luận!
+            </p>
           )}
 
           <form className="fb-comment-form" onSubmit={handleSubmitComment}>

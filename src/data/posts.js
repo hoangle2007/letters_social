@@ -9,7 +9,7 @@ export const initialPosts = [
     shares: 1,
     saved: false,
     comments: [
-      { id: 'c-101', author: 'Trần Quốc Bảo', time: '08:35', text: 'Cố lên nha, React học cuốn lắm!' },
+      { id: 'c-101', author: 'Trần Quốc Bảo', time: '08:35', text: 'Cố lên nha, React học cuốn lắm!', likes: 1, liked: false, isSelf: false },
     ],
   },
   {
@@ -22,7 +22,7 @@ export const initialPosts = [
     shares: 2,
     saved: false,
     comments: [
-      { id: 'c-201', author: 'Lê Hải Hoàng', time: '09:20', text: 'Chia component nhỏ ra nhìn code sạch hẳn luôn.' },
+      { id: 'c-201', author: 'Lê Hải Hoàng', time: '09:20', text: 'Chia component nhỏ ra nhìn code sạch hẳn luôn.', likes: 2, liked: false, isSelf: true },
     ],
   },
   {
@@ -46,7 +46,7 @@ export const initialPosts = [
     shares: 3,
     saved: false,
     comments: [
-      { id: 'c-401', author: 'Võ Gia Huy', time: '11:28', text: 'Nhớ cập nhật State bất biến bằng map/spread nhé!' },
+      { id: 'c-401', author: 'Võ Gia Huy', time: '11:28', text: 'Nhớ cập nhật State bất biến bằng map/spread nhé!', likes: 1, liked: false, isSelf: false },
     ],
   },
   {
