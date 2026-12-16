@@ -20,8 +20,8 @@ function App() {
   }, [theme]);
 
   useEffect(() => {
-    document.title = `Letters Social - ${visiblePosts.length} bài viết`;
-  }, [visiblePosts.length]);
+    document.title = 'Letters Social';
+  }, []);
 
   function handleLike(id) {
     setPosts((prev) =>
