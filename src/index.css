@@ -180,19 +180,12 @@ summary:focus-visible {
   transform: scale(0.96);
 }
 
-/* Main Page Grid */
+/* Main Page */
 .page {
-  max-width: 1180px;
-  margin: 28px auto 44px;
-  padding: 0 20px;
+  max-width: 760px;
+  margin: 28px auto 48px;
+  padding: 0 18px;
   min-height: 68vh;
-}
-
-.workspace-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1.55fr) minmax(300px, 1fr);
-  gap: 24px;
-  align-items: start;
 }
 
 /* Control Bar */
@@ -450,9 +443,15 @@ summary:focus-visible {
   transition: background-color 180ms ease, color 180ms ease, transform 140ms ease;
 }
 
-.btn-like:hover {
+.btn-like:hover,
+.btn-like.liked {
   background: var(--color-heart);
   color: #ffffff;
+  border-color: var(--color-heart);
+}
+
+.btn-like.liked:hover {
+  opacity: 0.9;
 }
 
 .btn-like:active {

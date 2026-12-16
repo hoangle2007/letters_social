@@ -46,18 +46,28 @@ function PostCard({ post, onLike }) {
 
       <div className="post-actions">
         <span className="like-counter" aria-live="polite">
-          <Heart size={16} color="var(--color-heart)" aria-hidden="true" />
+          <Heart
+            size={16}
+            color="var(--color-heart)"
+            fill={post.liked ? 'var(--color-heart)' : 'none'}
+            aria-hidden="true"
+          />
           <span>{post.likes} lượt thích</span>
         </span>
 
         <button
           type="button"
-          className="btn-like"
+          className={`btn-like ${post.liked ? 'liked' : ''}`}
           onClick={() => onLike(post.id)}
-          aria-label={`Thích bài viết số ${post.id} của ${post.author}`}
+          aria-pressed={Boolean(post.liked)}
+          aria-label={
+            post.liked
+              ? `Bỏ thích bài viết số ${post.id} của ${post.author}`
+              : `Thích bài viết số ${post.id} của ${post.author}`
+          }
         >
           <ThumbsUp size={15} aria-hidden="true" />
-          Thích
+          {post.liked ? 'Đã thích' : 'Thích'}
         </button>
       </div>
     </article>

@@ -7,6 +7,7 @@ node_modules
 dist
 dist-ssr
 *.local
+graphify-out/
 
 .vscode/*
 !.vscode/extensions.json
