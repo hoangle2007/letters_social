@@ -9,16 +9,19 @@ function App() {
   const [posts, setPosts] = useState(initialPosts);
   const [showFeed, setShowFeed] = useState(true);
   const [theme, setTheme] = useState('light');
+  const [hiddenIds, setHiddenIds] = useState([]);
 
   console.log('Render App');
+
+  const visiblePosts = posts.filter((post) => !hiddenIds.includes(post.id));
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
   }, [theme]);
 
   useEffect(() => {
-    document.title = `Letters Social - ${posts.length} bài viết`;
-  }, [posts.length]);
+    document.title = `Letters Social - ${visiblePosts.length} bài viết`;
+  }, [visiblePosts.length]);
 
   function handleLike(id) {
     setPosts((prev) =>
@@ -32,6 +35,44 @@ function App() {
           : post,
       ),
     );
+  }
+
+  function handleAddComment(id, text) {
+    const now = new Date();
+    const time = now.toTimeString().slice(0, 5);
+    const newComment = {
+      id: `c-${Date.now()}`,
+      author: 'Lê Hải Hoàng',
+      time,
+      text,
+    };
+    setPosts((prev) =>
+      prev.map((post) =>
+        post.id === id
+          ? { ...post, comments: [...(post.comments || []), newComment] }
+          : post,
+      ),
+    );
+  }
+
+  function handleShare(id) {
+    setPosts((prev) =>
+      prev.map((post) =>
+        post.id === id ? { ...post, shares: (post.shares || 0) + 1 } : post,
+      ),
+    );
+  }
+
+  function handleToggleSave(id) {
+    setPosts((prev) =>
+      prev.map((post) =>
+        post.id === id ? { ...post, saved: !post.saved } : post,
+      ),
+    );
+  }
+
+  function handleHidePost(id) {
+    setHiddenIds((prev) => (prev.includes(id) ? prev : [...prev, id]));
   }
 
   const hasExtraPosts = posts.length > initialPosts.length;
@@ -89,10 +130,30 @@ function App() {
                 </>
               )}
             </button>
+
+            {hiddenIds.length > 0 && (
+              <button
+                type="button"
+                className="btn btn-secondary"
+                onClick={() => setHiddenIds([])}
+              >
+                <RotateCcw size={15} aria-hidden="true" />
+                Khôi phục {hiddenIds.length} bài đã ẩn
+              </button>
+            )}
           </div>
         </div>
 
-        {showFeed && <NewsFeed posts={posts} onLike={handleLike} />}
+        {showFeed && (
+          <NewsFeed
+            posts={visiblePosts}
+            onLike={handleLike}
+            onAddComment={handleAddComment}
+            onShare={handleShare}
+            onToggleSave={handleToggleSave}
+            onHidePost={handleHidePost}
+          />
+        )}
       </main>
 
       <Footer />

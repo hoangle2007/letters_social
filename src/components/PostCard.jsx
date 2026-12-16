@@ -1,4 +1,17 @@
-import { Clock, Heart, ThumbsUp } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import {
+  Bookmark,
+  Check,
+  EyeOff,
+  Globe,
+  Heart,
+  Link2,
+  MessageCircle,
+  MoreHorizontal,
+  Send,
+  Share2,
+  ThumbsUp,
+} from 'lucide-react';
 
 const AVATAR_GRADIENTS = [
   'linear-gradient(135deg, #2563eb, #4f46e5)',
@@ -8,68 +21,357 @@ const AVATAR_GRADIENTS = [
   'linear-gradient(135deg, #d97706, #ea580c)',
 ];
 
+const SPARK_ANGLES = [0, 60, 120, 180, 240, 300];
+
 function getInitials(fullName) {
   const parts = fullName.trim().split(/\s+/);
   if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
   return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
 }
 
-function PostCard({ post, onLike }) {
+function PostCard({ post, onLike, onAddComment, onShare, onToggleSave, onHidePost }) {
+  const [animState, setAnimState] = useState({ type: null, seq: 0 });
+  const [showComments, setShowComments] = useState(false);
+  const [commentText, setCommentText] = useState('');
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [toastMsg, setToastMsg] = useState('');
+
+  const menuRef = useRef(null);
+  const commentInputRef = useRef(null);
+
   console.log('Render PostCard:', post.id);
 
+  useEffect(() => {
+    if (!menuOpen) return undefined;
+    function handleOutsideClick(e) {
+      if (menuRef.current && !menuRef.current.contains(e.target)) {
+        setMenuOpen(false);
+      }
+    }
+    document.addEventListener('mousedown', handleOutsideClick);
+    return () => document.removeEventListener('mousedown', handleOutsideClick);
+  }, [menuOpen]);
+
+  function flashToast(msg) {
+    setToastMsg(msg);
+    setTimeout(() => setToastMsg(''), 2200);
+  }
+
+  function handleClickLike() {
+    const nextType = post.liked ? 'unlike' : 'like';
+    setAnimState((prev) => ({ type: nextType, seq: prev.seq + 1 }));
+    onLike(post.id);
+  }
+
+  function handleToggleComments() {
+    setShowComments((prev) => {
+      const next = !prev;
+      if (next) {
+        setTimeout(() => commentInputRef.current?.focus(), 40);
+      }
+      return next;
+    });
+  }
+
+  function handleSubmitComment(e) {
+    e.preventDefault();
+    const trimmed = commentText.trim();
+    if (!trimmed) return;
+    onAddComment(post.id, trimmed);
+    setCommentText('');
+    setShowComments(true);
+  }
+
+  function handleShareClick() {
+    onShare(post.id);
+    const shareUrl = `${window.location.origin}${window.location.pathname}#post-${post.id}`;
+    navigator.clipboard?.writeText(shareUrl).catch(() => {});
+    flashToast('Đã chia sẻ bài viết & sao chép liên kết!');
+  }
+
+  function handleCopyLink() {
+    const shareUrl = `${window.location.origin}${window.location.pathname}#post-${post.id}`;
+    navigator.clipboard?.writeText(shareUrl).catch(() => {});
+    setMenuOpen(false);
+    flashToast('Đã sao chép liên kết bài viết');
+  }
+
   const avatarBg = AVATAR_GRADIENTS[(post.id - 1) % AVATAR_GRADIENTS.length];
+  const comments = post.comments || [];
 
   return (
-    <article className="post-card">
+    <article id={`post-${post.id}`} className="post-card fb-post">
+      {/* Facebook-style Post Header */}
       <div className="post-meta">
         <div className="post-author-wrap">
           <div
-            className="post-avatar"
+            className="post-avatar fb-avatar"
             style={{ background: avatarBg }}
             aria-hidden="true"
           >
             {getInitials(post.author)}
           </div>
           <div>
-            <strong className="post-author-name">{post.author}</strong>
-            <span className="post-id-tag">Bài viết #{post.id}</span>
+            <div className="fb-author-line">
+              <strong className="post-author-name">{post.author}</strong>
+              {post.saved && (
+                <span className="saved-pill">
+                  <Bookmark size={11} fill="currentColor" aria-hidden="true" />
+                  Đã lưu
+                </span>
+              )}
+            </div>
+            <div className="fb-submeta">
+              <span>{post.time}</span>
+              <span aria-hidden="true">&middot;</span>
+              <Globe size={12} aria-hidden="true" />
+              <span>Công khai</span>
+            </div>
           </div>
         </div>
 
-        <span className="post-time">
-          <Clock size={13} aria-hidden="true" />
-          {post.time}
-        </span>
+        {/* 3-Dot More Menu */}
+        <div className="post-menu-wrap" ref={menuRef}>
+          <button
+            type="button"
+            className="btn-more"
+            onClick={() => setMenuOpen((prev) => !prev)}
+            aria-haspopup="menu"
+            aria-expanded={menuOpen}
+            aria-label={`Tùy chọn cho bài viết của ${post.author}`}
+          >
+            <MoreHorizontal size={20} aria-hidden="true" />
+          </button>
+
+          {menuOpen && (
+            <div className="post-dropdown" role="menu">
+              <button
+                type="button"
+                role="menuitem"
+                className="dropdown-item"
+                onClick={() => {
+                  onToggleSave(post.id);
+                  setMenuOpen(false);
+                  flashToast(post.saved ? 'Đã bỏ lưu bài viết' : 'Đã lưu bài viết');
+                }}
+              >
+                <Bookmark size={16} aria-hidden="true" />
+                <span>{post.saved ? 'Bỏ lưu bài viết' : 'Lưu bài viết'}</span>
+              </button>
+
+              <button
+                type="button"
+                role="menuitem"
+                className="dropdown-item"
+                onClick={handleCopyLink}
+              >
+                <Link2 size={16} aria-hidden="true" />
+                <span>Sao chép liên kết</span>
+              </button>
+
+              <button
+                type="button"
+                role="menuitem"
+                className="dropdown-item danger"
+                onClick={() => {
+                  setMenuOpen(false);
+                  onHidePost(post.id);
+                }}
+              >
+                <EyeOff size={16} aria-hidden="true" />
+                <span>Ẩn bài viết này</span>
+              </button>
+            </div>
+          )}
+        </div>
       </div>
 
-      <p className="post-content">{post.content}</p>
+      {/* Post Body */}
+      <p className="post-content fb-content">{post.content}</p>
 
-      <div className="post-actions">
+      {/* Inline Toast Feedback */}
+      {toastMsg && (
+        <div className="post-toast" role="status">
+          <Check size={14} aria-hidden="true" />
+          <span>{toastMsg}</span>
+        </div>
+      )}
+
+      {/* Facebook-style Stats Bar */}
+      <div className="fb-stats-row">
         <span className="like-counter" aria-live="polite">
-          <Heart
-            size={16}
-            color="var(--color-heart)"
-            fill={post.liked ? 'var(--color-heart)' : 'none'}
-            aria-hidden="true"
-          />
-          <span>{post.likes} lượt thích</span>
+          <span
+            key={`heart-${animState.seq}`}
+            className={
+              animState.type === 'like'
+                ? 'fb-reaction-circle anim-heart-pop'
+                : animState.type === 'unlike'
+                  ? 'fb-reaction-circle anim-heart-shrink'
+                  : 'fb-reaction-circle'
+            }
+          >
+            <Heart size={11} color="#ffffff" fill="#ffffff" aria-hidden="true" />
+          </span>
+          <span>{post.likes}</span>
         </span>
 
+        <div className="fb-stats-right">
+          <button
+            type="button"
+            className="fb-stat-link"
+            onClick={handleToggleComments}
+          >
+            {comments.length} bình luận
+          </button>
+          <span aria-hidden="true">&middot;</span>
+          <span>{post.shares || 0} lượt chia sẻ</span>
+        </div>
+      </div>
+
+      {/* Facebook-style 3-Button Action Bar */}
+      <div className="fb-action-bar">
+        {/* 1. Like / Unlike with Full Burst & Recoil Animation */}
+        <div className="like-btn-wrap fb-action-slot">
+          {animState.seq > 0 && animState.type === 'like' && (
+            <>
+              <span
+                key={`ring-${animState.seq}`}
+                className="like-ripple-ring"
+                aria-hidden="true"
+              />
+              <span
+                key={`sparks-${animState.seq}`}
+                className="like-sparks"
+                aria-hidden="true"
+              >
+                {SPARK_ANGLES.map((deg) => (
+                  <span
+                    key={deg}
+                    className="like-spark-dot"
+                    style={{ '--deg': `${deg}deg` }}
+                  />
+                ))}
+              </span>
+              <span
+                key={`delta-up-${animState.seq}`}
+                className="like-delta like-delta-up"
+                aria-hidden="true"
+              >
+                +1
+              </span>
+            </>
+          )}
+
+          {animState.seq > 0 && animState.type === 'unlike' && (
+            <span
+              key={`delta-down-${animState.seq}`}
+              className="like-delta like-delta-down"
+              aria-hidden="true"
+            >
+              -1
+            </span>
+          )}
+
+          <button
+            key={`btn-${animState.seq}`}
+            type="button"
+            className={`fb-action-btn ${post.liked ? 'liked' : ''} ${
+              animState.type === 'like'
+                ? 'anim-btn-like'
+                : animState.type === 'unlike'
+                  ? 'anim-btn-unlike'
+                  : ''
+            }`}
+            onClick={handleClickLike}
+            aria-pressed={Boolean(post.liked)}
+            aria-label={
+              post.liked
+                ? `Bỏ thích bài viết số ${post.id} của ${post.author}`
+                : `Thích bài viết số ${post.id} của ${post.author}`
+            }
+          >
+            <ThumbsUp
+              size={17}
+              fill={post.liked ? 'currentColor' : 'none'}
+              className={animState.type === 'like' ? 'anim-thumb-pop' : ''}
+              aria-hidden="true"
+            />
+            <span>{post.liked ? 'Đã thích' : 'Thích'}</span>
+          </button>
+        </div>
+
+        {/* 2. Comment Button */}
         <button
           type="button"
-          className={`btn-like ${post.liked ? 'liked' : ''}`}
-          onClick={() => onLike(post.id)}
-          aria-pressed={Boolean(post.liked)}
-          aria-label={
-            post.liked
-              ? `Bỏ thích bài viết số ${post.id} của ${post.author}`
-              : `Thích bài viết số ${post.id} của ${post.author}`
-          }
+          className={`fb-action-btn ${showComments ? 'active-cmt' : ''}`}
+          onClick={handleToggleComments}
+          aria-expanded={showComments}
         >
-          <ThumbsUp size={15} aria-hidden="true" />
-          {post.liked ? 'Đã thích' : 'Thích'}
+          <MessageCircle size={17} aria-hidden="true" />
+          <span>Bình luận</span>
+        </button>
+
+        {/* 3. Share Button */}
+        <button
+          type="button"
+          className="fb-action-btn"
+          onClick={handleShareClick}
+        >
+          <Share2 size={17} aria-hidden="true" />
+          <span>Chia sẻ</span>
         </button>
       </div>
+
+      {/* Facebook-style Comments Section */}
+      {showComments && (
+        <div className="fb-comments-section">
+          {comments.length > 0 ? (
+            <ul className="fb-comment-list">
+              {comments.map((cmt) => (
+                <li key={cmt.id} className="fb-comment-item">
+                  <div className="fb-comment-avatar" aria-hidden="true">
+                    {getInitials(cmt.author)}
+                  </div>
+                  <div className="fb-comment-body">
+                    <div className="fb-comment-bubble">
+                      <strong>{cmt.author}</strong>
+                      <p>{cmt.text}</p>
+                    </div>
+                    <span className="fb-comment-time">{cmt.time}</span>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="fb-comment-empty">Chưa có bình luận nào. Hãy là người đầu tiên bình luận!</p>
+          )}
+
+          <form className="fb-comment-form" onSubmit={handleSubmitComment}>
+            <div className="fb-comment-avatar self" aria-hidden="true">
+              LH
+            </div>
+            <div className="fb-comment-input-wrap">
+              <input
+                ref={commentInputRef}
+                type="text"
+                className="fb-comment-input"
+                placeholder="Viết bình luận công khai..."
+                value={commentText}
+                onChange={(e) => setCommentText(e.target.value)}
+                aria-label={`Viết bình luận cho bài viết của ${post.author}`}
+              />
+              <button
+                type="submit"
+                className="fb-comment-send"
+                disabled={!commentText.trim()}
+                aria-label="Gửi bình luận"
+              >
+                <Send size={15} aria-hidden="true" />
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
     </article>
   );
 }
