@@ -358,6 +358,34 @@ function App() {
     );
   }
 
+  function handleTogglePinComment(postId, commentId) {
+    setPosts((prev) =>
+      prev.map((post) => {
+        if (post.id !== postId) return post;
+        return {
+          ...post,
+          comments: (post.comments || []).map((cmt) =>
+            cmt.id === commentId ? { ...cmt, pinned: !cmt.pinned } : cmt,
+          ),
+        };
+      }),
+    );
+  }
+
+  function handleToggleHideComment(postId, commentId) {
+    setPosts((prev) =>
+      prev.map((post) => {
+        if (post.id !== postId) return post;
+        return {
+          ...post,
+          comments: (post.comments || []).map((cmt) =>
+            cmt.id === commentId ? { ...cmt, hidden: !cmt.hidden } : cmt,
+          ),
+        };
+      }),
+    );
+  }
+
   function handleConfirmShare(id) {
     setPosts((prev) =>
       prev.map((post) =>
@@ -570,6 +598,8 @@ function App() {
             onEditComment={handleEditComment}
             onToggleCommentLike={handleToggleCommentLike}
             onDeleteComment={handleDeleteComment}
+            onTogglePinComment={handleTogglePinComment}
+            onToggleHideComment={handleToggleHideComment}
             onOpenShare={(id) => setSharingPostId(id)}
             onToggleSave={handleToggleSave}
             onHidePost={handleHidePost}

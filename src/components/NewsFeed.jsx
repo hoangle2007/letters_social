@@ -18,6 +18,8 @@ function NewsFeed({
   onEditComment,
   onToggleCommentLike,
   onDeleteComment,
+  onTogglePinComment,
+  onToggleHideComment,
   onOpenShare,
   onToggleSave,
   onHidePost,
@@ -73,6 +75,8 @@ function NewsFeed({
             onEditComment={onEditComment}
             onToggleCommentLike={onToggleCommentLike}
             onDeleteComment={onDeleteComment}
+            onTogglePinComment={onTogglePinComment}
+            onToggleHideComment={onToggleHideComment}
             onOpenShare={onOpenShare}
             onToggleSave={onToggleSave}
             onHidePost={onHidePost}

@@ -2,9 +2,12 @@ import { useEffect, useRef, useState } from 'react';
 import {
   Bookmark,
   Check,
+  Copy,
   CornerDownRight,
+  Eye,
   EyeOff,
   Film,
+  Flag,
   Globe,
   Heart,
   Link2,
@@ -12,6 +15,7 @@ import {
   MessageCircle,
   MoreHorizontal,
   Pencil,
+  Pin,
   Send,
   Share2,
   SmilePlus,
@@ -60,6 +64,8 @@ function PostCard({
   onEditComment,
   onToggleCommentLike,
   onDeleteComment,
+  onTogglePinComment,
+  onToggleHideComment,
   onOpenShare,
   onToggleSave,
   onHidePost,
@@ -83,6 +89,7 @@ function PostCard({
   const [editingName, setEditingName] = useState(false);
   const [nameDraft, setNameDraft] = useState(currentUser);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [openCommentMenuId, setOpenCommentMenuId] = useState(null);
   const [toastMsg, setToastMsg] = useState('');
   const [lightboxIndex, setLightboxIndex] = useState(null);
   const [, setTimeTick] = useState(0);
@@ -146,6 +153,24 @@ function PostCard({
     document.addEventListener('mousedown', handleOutsideClick);
     return () => document.removeEventListener('mousedown', handleOutsideClick);
   }, [menuOpen]);
+
+  useEffect(() => {
+    if (!openCommentMenuId) return undefined;
+    function handleCloseCmtMenu(e) {
+      if (!e.target.closest?.('.fb-cmt-menu-wrap')) {
+        setOpenCommentMenuId(null);
+      }
+    }
+    function handleEsc(e) {
+      if (e.key === 'Escape') setOpenCommentMenuId(null);
+    }
+    document.addEventListener('mousedown', handleCloseCmtMenu);
+    window.addEventListener('keydown', handleEsc);
+    return () => {
+      document.removeEventListener('mousedown', handleCloseCmtMenu);
+      window.removeEventListener('keydown', handleEsc);
+    };
+  }, [openCommentMenuId]);
 
   function flashToast(msg) {
     if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
@@ -295,7 +320,9 @@ function PostCard({
     post.author === currentUser && currentAvatar
       ? currentAvatar
       : post.authorAvatar || '';
-  const comments = post.comments || [];
+  const comments = [...(post.comments || [])].sort(
+    (a, b) => Number(Boolean(b.pinned)) - Number(Boolean(a.pinned)),
+  );
   const mediaList = (post.media || []).filter((item) => item && item.url);
   const visibleMedia = mediaList.slice(0, 4);
   const extraMediaCount = Math.max(0, mediaList.length - 4);
@@ -311,7 +338,9 @@ function PostCard({
   return (
     <article
       id={`post-${post.id}`}
-      className={`post-card fb-post ${showReactionTray || menuOpen ? 'post-card-elevated' : ''}`}
+      className={`post-card fb-post ${
+        showReactionTray || menuOpen || openCommentMenuId ? 'post-card-elevated' : ''
+      }`}
     >
       {/* Facebook-style Post Header */}
       <div className="post-meta">
@@ -836,10 +865,28 @@ function PostCard({
             <ul className="fb-comment-list">
               {comments.map((cmt) => {
                 const isEditingThis = editingCommentId === cmt.id;
+                const isCmtMenuOpen = openCommentMenuId === cmt.id;
                 const cmtAvatarSrc =
                   cmt.isSelf || cmt.author === currentUser
                     ? currentAvatar
                     : cmt.authorAvatar || '';
+
+                if (cmt.hidden) {
+                  return (
+                    <li key={cmt.id} className="fb-comment-hidden-bar">
+                      <span>Đã ẩn bình luận của {cmt.author}</span>
+                      <button
+                        type="button"
+                        className="fb-comment-mini-btn liked"
+                        onClick={() => onToggleHideComment(post.id, cmt.id)}
+                      >
+                        <Eye size={12} aria-hidden="true" />
+                        Hiện lại
+                      </button>
+                    </li>
+                  );
+                }
+
                 return (
                   <li key={cmt.id} className="fb-comment-item">
                     <Avatar
@@ -878,18 +925,138 @@ function PostCard({
                           </button>
                         </form>
                       ) : (
-                        <div className="fb-comment-bubble">
-                          <strong>
-                            {cmt.author}
-                            {cmt.edited && <span className="fb-edited-tag"> (đã sửa)</span>}
-                          </strong>
-                          <p>{cmt.text}</p>
-                          {cmt.likes > 0 && (
-                            <span className="fb-comment-like-badge">
-                              <Heart size={10} fill="#ffffff" color="#ffffff" aria-hidden="true" />
-                              <span>{cmt.likes}</span>
-                            </span>
-                          )}
+                        <div className="fb-comment-bubble-row">
+                          <div className="fb-comment-bubble">
+                            <div className="fb-cmt-author-head">
+                              <strong>
+                                {cmt.author}
+                                {cmt.edited && <span className="fb-edited-tag"> (đã sửa)</span>}
+                              </strong>
+                              {cmt.pinned && (
+                                <span className="fb-pinned-tag">
+                                  <Pin size={10} aria-hidden="true" />
+                                  Đã ghim
+                                </span>
+                              )}
+                            </div>
+                            <p>{cmt.text}</p>
+                            {cmt.likes > 0 && (
+                              <span className="fb-comment-like-badge">
+                                <Heart size={10} fill="#ffffff" color="#ffffff" aria-hidden="true" />
+                                <span>{cmt.likes}</span>
+                              </span>
+                            )}
+                          </div>
+
+                          {/* Compact 3-Dot Comment Menu */}
+                          <div className="fb-cmt-menu-wrap">
+                            <button
+                              type="button"
+                              className={`fb-cmt-more-btn ${isCmtMenuOpen ? 'open' : ''}`}
+                              onClick={() =>
+                                setOpenCommentMenuId((prev) => (prev === cmt.id ? null : cmt.id))
+                              }
+                              aria-haspopup="menu"
+                              aria-expanded={isCmtMenuOpen}
+                              aria-label="Tùy chọn bình luận"
+                              title="Tùy chọn bình luận"
+                            >
+                              <MoreHorizontal size={15} aria-hidden="true" />
+                            </button>
+
+                            {isCmtMenuOpen && (
+                              <div className="fb-cmt-dropdown" role="menu">
+                                <button
+                                  type="button"
+                                  role="menuitem"
+                                  className="dropdown-item cmt-dd-item"
+                                  onClick={() => {
+                                    onTogglePinComment(post.id, cmt.id);
+                                    setOpenCommentMenuId(null);
+                                    flashToast(
+                                      cmt.pinned ? 'Đã bỏ ghim bình luận' : 'Đã ghim bình luận lên đầu',
+                                    );
+                                  }}
+                                >
+                                  <Pin size={14} aria-hidden="true" />
+                                  <span>{cmt.pinned ? 'Bỏ ghim bình luận' : 'Ghim bình luận'}</span>
+                                </button>
+
+                                <button
+                                  type="button"
+                                  role="menuitem"
+                                  className="dropdown-item cmt-dd-item"
+                                  onClick={() => {
+                                    navigator.clipboard?.writeText(cmt.text).catch(() => {});
+                                    setOpenCommentMenuId(null);
+                                    flashToast('Đã sao chép nội dung bình luận');
+                                  }}
+                                >
+                                  <Copy size={14} aria-hidden="true" />
+                                  <span>Sao chép nội dung</span>
+                                </button>
+
+                                {cmt.isSelf && (
+                                  <button
+                                    type="button"
+                                    role="menuitem"
+                                    className="dropdown-item cmt-dd-item"
+                                    onClick={() => {
+                                      setOpenCommentMenuId(null);
+                                      handleStartEdit(cmt);
+                                    }}
+                                  >
+                                    <Pencil size={14} aria-hidden="true" />
+                                    <span>Chỉnh sửa bình luận</span>
+                                  </button>
+                                )}
+
+                                <button
+                                  type="button"
+                                  role="menuitem"
+                                  className="dropdown-item cmt-dd-item"
+                                  onClick={() => {
+                                    setOpenCommentMenuId(null);
+                                    onToggleHideComment(post.id, cmt.id);
+                                  }}
+                                >
+                                  <EyeOff size={14} aria-hidden="true" />
+                                  <span>Ẩn bình luận</span>
+                                </button>
+
+                                {!cmt.isSelf && (
+                                  <button
+                                    type="button"
+                                    role="menuitem"
+                                    className="dropdown-item cmt-dd-item danger"
+                                    onClick={() => {
+                                      setOpenCommentMenuId(null);
+                                      flashToast('Đã ghi nhận báo cáo bình luận');
+                                    }}
+                                  >
+                                    <Flag size={14} aria-hidden="true" />
+                                    <span>Báo cáo bình luận</span>
+                                  </button>
+                                )}
+
+                                {cmt.isSelf && (
+                                  <button
+                                    type="button"
+                                    role="menuitem"
+                                    className="dropdown-item cmt-dd-item danger"
+                                    onClick={() => {
+                                      setOpenCommentMenuId(null);
+                                      onDeleteComment(post.id, cmt.id);
+                                      flashToast('Đã xóa bình luận');
+                                    }}
+                                  >
+                                    <Trash2 size={14} aria-hidden="true" />
+                                    <span>Xóa bình luận</span>
+                                  </button>
+                                )}
+                              </div>
+                            )}
+                          </div>
                         </div>
                       )}
 
@@ -910,27 +1077,6 @@ function PostCard({
                           <CornerDownRight size={11} aria-hidden="true" />
                           Trả lời
                         </button>
-                        {cmt.isSelf && !isEditingThis && (
-                          <>
-                            <button
-                              type="button"
-                              className="fb-comment-mini-btn"
-                              onClick={() => handleStartEdit(cmt)}
-                            >
-                              <Pencil size={11} aria-hidden="true" />
-                              Sửa
-                            </button>
-                            <button
-                              type="button"
-                              className="fb-comment-mini-btn danger"
-                              onClick={() => onDeleteComment(post.id, cmt.id)}
-                              aria-label="Xóa bình luận"
-                            >
-                              <Trash2 size={11} aria-hidden="true" />
-                              Xóa
-                            </button>
-                          </>
-                        )}
                       </div>
                     </div>
                   </li>
