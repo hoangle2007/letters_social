@@ -22,10 +22,23 @@ export function loadStoredPosts() {
 }
 
 export function saveStoredPosts(posts) {
+  const persistable = posts.map((post) => ({
+    ...post,
+    media: (post.media || []).filter(
+      (item) => item && item.persistent !== false && !String(item.url || '').startsWith('blob:'),
+    ),
+  }));
+
   try {
-    window.localStorage.setItem(STORAGE_KEYS.POSTS, JSON.stringify(posts));
+    window.localStorage.setItem(STORAGE_KEYS.POSTS, JSON.stringify(persistable));
   } catch {
-    // Ignore quota/private-mode errors
+    // Fallback if localStorage quota is exceeded by large media: preserve all text/comments/likes
+    try {
+      const litePosts = persistable.map((post) => ({ ...post, media: [] }));
+      window.localStorage.setItem(STORAGE_KEYS.POSTS, JSON.stringify(litePosts));
+    } catch {
+      // Ignore storage errors in private mode
+    }
   }
 }
 

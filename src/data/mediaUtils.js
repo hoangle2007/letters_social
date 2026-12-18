@@ -1,0 +1,90 @@
+/**
+ * Compress an image File to a lightweight JPEG/WebP Data URL so multiple images
+ * render crisply and persist cleanly in localStorage without exceeding quota.
+ */
+function compressImageToDataUrl(file, maxDimension = 960, quality = 0.78) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('Không thể đọc tệp ảnh'));
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = () => resolve(String(reader.result));
+      img.onload = () => {
+        let { width, height } = img;
+        if (width > maxDimension || height > maxDimension) {
+          if (width >= height) {
+            height = Math.round((height * maxDimension) / width);
+            width = maxDimension;
+          } else {
+            width = Math.round((width * maxDimension) / height);
+            height = maxDimension;
+          }
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          resolve(String(reader.result));
+          return;
+        }
+        ctx.drawImage(img, 0, 0, width, height);
+        try {
+          resolve(canvas.toDataURL('image/jpeg', quality));
+        } catch {
+          resolve(String(reader.result));
+        }
+      };
+      img.src = String(reader.result);
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+function readSmallVideoAsDataUrl(file) {
+  return new Promise((resolve) => {
+    // Keep videos <= 1.8 MB as Data URL so they even survive page reload;
+    // larger videos use instant ObjectURL for zero-lag playback.
+    if (file.size <= 1.8 * 1024 * 1024) {
+      const reader = new FileReader();
+      reader.onload = () => resolve({ url: String(reader.result), persistent: true });
+      reader.onerror = () => resolve({ url: URL.createObjectURL(file), persistent: false });
+      reader.readAsDataURL(file);
+    } else {
+      resolve({ url: URL.createObjectURL(file), persistent: false });
+    }
+  });
+}
+
+export async function processSelectedMediaFiles(fileList) {
+  const files = Array.from(fileList || []);
+  const results = [];
+
+  for (const file of files) {
+    const isImage = file.type.startsWith('image/');
+    const isVideo = file.type.startsWith('video/');
+    if (!isImage && !isVideo) continue;
+
+    if (isImage) {
+      const url = await compressImageToDataUrl(file);
+      results.push({
+        id: `m-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+        type: 'image',
+        url,
+        name: file.name,
+        persistent: true,
+      });
+    } else if (isVideo) {
+      const { url, persistent } = await readSmallVideoAsDataUrl(file);
+      results.push({
+        id: `m-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+        type: 'video',
+        url,
+        name: file.name,
+        persistent,
+      });
+    }
+  }
+
+  return results;
+}

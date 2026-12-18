@@ -92,8 +92,10 @@ function App() {
       id: Date.now(),
       author: newPostData.author,
       topic: newPostData.topic,
+      feeling: newPostData.feeling || '',
       time: formattedTime,
       content: newPostData.content,
+      media: newPostData.media || [],
       likes: 0,
       liked: false,
       shares: 0,
@@ -102,6 +104,9 @@ function App() {
     };
     // Thêm bài viết mới lên đầu danh sách theo nguyên tắc bất biến (Buổi 6)
     setPosts((prev) => [newPost, ...prev]);
+    if (newPostData.author) {
+      setCurrentUser(newPostData.author);
+    }
   }
 
   function handleDeletePost(id) {
@@ -243,7 +248,7 @@ function App() {
       />
 
       <main className="page">
-        <CreatePostForm onAddPost={handleAddPost} />
+        <CreatePostForm onAddPost={handleAddPost} currentUser={currentUser} />
 
         <div className="control-bar">
           <div className="control-group">

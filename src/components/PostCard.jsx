@@ -4,9 +4,11 @@ import {
   Check,
   CornerDownRight,
   EyeOff,
+  Film,
   Globe,
   Heart,
   Link2,
+  Maximize2,
   MessageCircle,
   MoreHorizontal,
   Pencil,
@@ -17,6 +19,7 @@ import {
   X,
 } from 'lucide-react';
 import { formatCommentTime } from '../data/storage';
+import MediaLightbox from './MediaLightbox';
 
 const AVATAR_GRADIENTS = [
   'linear-gradient(135deg, #2563eb, #4f46e5)',
@@ -57,6 +60,7 @@ function PostCard({
   const [nameDraft, setNameDraft] = useState(currentUser);
   const [menuOpen, setMenuOpen] = useState(false);
   const [toastMsg, setToastMsg] = useState('');
+  const [lightboxIndex, setLightboxIndex] = useState(null);
 
   const menuRef = useRef(null);
   const commentInputRef = useRef(null);
@@ -148,6 +152,17 @@ function PostCard({
 
   const avatarBg = AVATAR_GRADIENTS[(post.id - 1) % AVATAR_GRADIENTS.length];
   const comments = post.comments || [];
+  const mediaList = (post.media || []).filter((item) => item && item.url);
+  const visibleMedia = mediaList.slice(0, 4);
+  const extraMediaCount = Math.max(0, mediaList.length - 4);
+  const gridClass =
+    mediaList.length === 1
+      ? 'count-1'
+      : mediaList.length === 2
+        ? 'count-2'
+        : mediaList.length === 3
+          ? 'count-3'
+          : 'count-4';
 
   return (
     <article id={`post-${post.id}`} className="post-card fb-post">
@@ -164,6 +179,11 @@ function PostCard({
           <div>
             <div className="fb-author-line">
               <strong className="post-author-name">{post.author}</strong>
+              {post.feeling && (
+                <span className="fb-feeling-text">
+                  đang cảm thấy <strong>{post.feeling}</strong>
+                </span>
+              )}
               {post.topic && <span className="topic-badge">{post.topic}</span>}
               {post.saved && (
                 <span className="saved-pill">
@@ -251,7 +271,73 @@ function PostCard({
       </div>
 
       {/* Post Body */}
-      <p className="post-content fb-content">{post.content}</p>
+      {post.content && <p className="post-content fb-content">{post.content}</p>}
+
+      {/* Facebook-style Multi-Image & Multi-Video Collage Grid */}
+      {mediaList.length > 0 && (
+        <div className={`fb-media-grid ${gridClass}`}>
+          {visibleMedia.map((item, idx) => {
+            const showMoreOverlay = idx === 3 && extraMediaCount > 0;
+            return (
+              <div
+                key={item.id || idx}
+                className={`fb-media-tile ${
+                  mediaList.length === 3 && idx === 0 ? 'span-full' : ''
+                }`}
+              >
+                {item.type === 'video' ? (
+                  <div className="fb-video-tile-wrap">
+                    <video
+                      src={item.url}
+                      controls
+                      playsInline
+                      preload="metadata"
+                      className="fb-media-item"
+                    />
+                    <button
+                      type="button"
+                      className="fb-media-expand-btn"
+                      onClick={() => setLightboxIndex(idx)}
+                      title="Phóng to video"
+                      aria-label="Phóng to video"
+                    >
+                      <Maximize2 size={14} aria-hidden="true" />
+                    </button>
+                    <span className="fb-video-tag">
+                      <Film size={11} aria-hidden="true" /> Video
+                    </span>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    className="fb-media-img-btn"
+                    onClick={() => setLightboxIndex(idx)}
+                    aria-label={`Xem ảnh ${idx + 1} của ${post.author}`}
+                  >
+                    <img
+                      src={item.url}
+                      alt={item.name || `Ảnh ${idx + 1}`}
+                      loading="lazy"
+                      className="fb-media-item"
+                    />
+                  </button>
+                )}
+
+                {showMoreOverlay && (
+                  <button
+                    type="button"
+                    className="fb-media-more-overlay"
+                    onClick={() => setLightboxIndex(idx)}
+                    aria-label={`Xem thêm ${extraMediaCount} ảnh và video`}
+                  >
+                    +{extraMediaCount}
+                  </button>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      )}
 
       {/* Inline Toast Feedback */}
       {toastMsg && (
@@ -573,6 +659,15 @@ function PostCard({
             </div>
           </form>
         </div>
+      )}
+
+      {lightboxIndex !== null && (
+        <MediaLightbox
+          items={mediaList}
+          activeIndex={lightboxIndex}
+          onChangeIndex={setLightboxIndex}
+          onClose={() => setLightboxIndex(null)}
+        />
       )}
     </article>
   );

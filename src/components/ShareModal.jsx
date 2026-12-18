@@ -102,9 +102,37 @@ function ShareModal({ post, onClose, onConfirmShare }) {
             </div>
           </div>
 
-          <p className="post-content fb-content" style={{ margin: '10px 0 12px' }}>
-            {post.content}
-          </p>
+          {post.content && (
+            <p className="post-content fb-content" style={{ margin: '10px 0 12px' }}>
+              {post.content}
+            </p>
+          )}
+
+          {Array.isArray(post.media) && post.media.length > 0 && (
+            <div className="share-media-strip">
+              {post.media.slice(0, 3).map((item, idx) =>
+                item.type === 'video' ? (
+                  <video
+                    key={item.id || idx}
+                    src={item.url}
+                    muted
+                    playsInline
+                    className="share-media-thumb"
+                  />
+                ) : (
+                  <img
+                    key={item.id || idx}
+                    src={item.url}
+                    alt={item.name || 'Media'}
+                    className="share-media-thumb"
+                  />
+                ),
+              )}
+              {post.media.length > 3 && (
+                <div className="share-media-more">+{post.media.length - 3}</div>
+              )}
+            </div>
+          )}
 
           <div className="fb-stats-row" style={{ paddingBottom: 0 }}>
             <span className="like-counter">

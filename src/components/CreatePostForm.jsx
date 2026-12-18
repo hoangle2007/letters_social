@@ -1,8 +1,28 @@
-import { useState } from 'react';
-import { PenSquare, Send, ShieldCheck, Tag } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import {
+  Film,
+  Globe,
+  ImagePlus,
+  PenSquare,
+  Send,
+  Smile,
+  Tag,
+  UploadCloud,
+  Video,
+  X,
+} from 'lucide-react';
+import { processSelectedMediaFiles } from '../data/mediaUtils';
 
 const MAX_CONTENT_LENGTH = 250;
 const TOPICS = ['React', 'JavaScript', 'UI/UX', 'Chia sẻ học tập'];
+const FEELINGS = [
+  { id: '', label: 'Không chọn' },
+  { id: 'Hào hứng', label: 'Hào hứng' },
+  { id: 'Vui vẻ', label: 'Vui vẻ' },
+  { id: 'Đang tập trung', label: 'Đang tập trung' },
+  { id: 'Tâm đắc', label: 'Tâm đắc' },
+  { id: 'Thư giãn', label: 'Thư giãn' },
+];
 
 // Hàm khử trùng và chuẩn hóa chuỗi đầu vào (Sanitization - Buổi 6)
 function sanitizeText(rawText) {
@@ -12,13 +32,88 @@ function sanitizeText(rawText) {
     .trim(); // Xóa khoảng trắng dư ở đầu và cuối
 }
 
-function CreatePostForm({ onAddPost }) {
-  const [author, setAuthor] = useState('');
+function getInitials(fullName) {
+  const parts = (fullName || 'LH').trim().split(/\s+/);
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+}
+
+function CreatePostForm({ onAddPost, currentUser = 'Lê Hải Hoàng' }) {
+  const [isOpen, setIsOpen] = useState(false);
+  const [author, setAuthor] = useState(currentUser);
   const [topic, setTopic] = useState('React');
+  const [feeling, setFeeling] = useState('');
   const [content, setContent] = useState('');
+  const [mediaItems, setMediaItems] = useState([]);
+  const [isProcessingMedia, setIsProcessingMedia] = useState(false);
+  const [isDragging, setIsDragging] = useState(false);
   const [errors, setErrors] = useState({});
   const [strictDisable, setStrictDisable] = useState(false);
   const [successMsg, setSuccessMsg] = useState('');
+
+  const imageInputRef = useRef(null);
+  const videoInputRef = useRef(null);
+  const allMediaInputRef = useRef(null);
+  const textareaRef = useRef(null);
+
+  useEffect(() => {
+    setAuthor((prev) => (prev ? prev : currentUser));
+  }, [currentUser]);
+
+  useEffect(() => {
+    if (!isOpen) return undefined;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
+    function handleKeyDown(e) {
+      if (e.key === 'Escape') setIsOpen(false);
+    }
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [isOpen]);
+
+  function openComposer(mode = 'text') {
+    setIsOpen(true);
+    setSuccessMsg('');
+    setTimeout(() => {
+      if (mode === 'image') {
+        imageInputRef.current?.click();
+      } else if (mode === 'video') {
+        videoInputRef.current?.click();
+      } else {
+        textareaRef.current?.focus();
+      }
+    }, 60);
+  }
+
+  async function handleFilesAdded(fileList) {
+    if (!fileList || fileList.length === 0) return;
+    setIsProcessingMedia(true);
+    try {
+      const processed = await processSelectedMediaFiles(fileList);
+      if (processed.length > 0) {
+        setMediaItems((prev) => [...prev, ...processed]);
+        if (errors.content) {
+          setErrors((prev) => ({ ...prev, content: '' }));
+        }
+      }
+    } finally {
+      setIsProcessingMedia(false);
+    }
+  }
+
+  function handleRemoveMedia(id) {
+    setMediaItems((prev) => prev.filter((item) => item.id !== id));
+  }
+
+  function handleDrop(e) {
+    e.preventDefault();
+    setIsDragging(false);
+    handleFilesAdded(e.dataTransfer?.files);
+  }
 
   function validateForm(cleanAuthor, cleanContent) {
     const nextErrors = {};
@@ -29,9 +124,11 @@ function CreatePostForm({ onAddPost }) {
       nextErrors.author = 'Tên tác giả phải có ít nhất 2 ký tự.';
     }
 
-    if (!cleanContent) {
-      nextErrors.content = 'Nội dung bài viết không được để trống.';
-    } else if (cleanContent.length < 5) {
+    // Nếu không có ảnh/video thì bắt buộc nhập nội dung (>= 5 ký tự)
+    // Nếu có nội dung thì kiểm tra tối thiểu 5 và tối đa 250 ký tự
+    if (!cleanContent && mediaItems.length === 0) {
+      nextErrors.content = 'Nội dung bài viết không được để trống (hoặc hãy thêm ảnh/video).';
+    } else if (cleanContent && cleanContent.length < 5) {
       nextErrors.content = 'Nội dung bài viết cần tối thiểu 5 ký tự.';
     } else if (cleanContent.length > MAX_CONTENT_LENGTH) {
       nextErrors.content = `Nội dung không được vượt quá ${MAX_CONTENT_LENGTH} ký tự.`;
@@ -51,137 +148,400 @@ function CreatePostForm({ onAddPost }) {
     const validationErrors = validateForm(cleanAuthor, cleanContent);
     if (Object.keys(validationErrors).length > 0) {
       setErrors(validationErrors);
-      setSuccessMsg('');
       return;
     }
 
-    // Bước 3: Truyền dữ liệu hợp lệ lên component cha (App)
+    // Bước 3: Truyền dữ liệu hợp lệ (kèm media & feeling) lên App
     onAddPost({
       author: cleanAuthor,
       topic,
+      feeling,
       content: cleanContent,
+      media: mediaItems,
     });
 
-    // Bước 4: Đặt lại form về trạng thái ban đầu
-    setAuthor('');
+    // Bước 4: Reset form và đóng popup composer
     setTopic('React');
+    setFeeling('');
     setContent('');
+    setMediaItems([]);
     setErrors({});
+    setIsOpen(false);
     setSuccessMsg('Đã đăng bài viết mới lên đầu bảng tin!');
-    setTimeout(() => setSuccessMsg(''), 2600);
+    setTimeout(() => setSuccessMsg(''), 2800);
   }
 
   const isOverLimit = content.length > MAX_CONTENT_LENGTH;
   const isSubmitDisabled =
-    strictDisable && (!author.trim() || !content.trim() || isOverLimit);
+    isProcessingMedia ||
+    (strictDisable &&
+      (!author.trim() || (!content.trim() && mediaItems.length === 0) || isOverLimit));
+
+  const imageCount = mediaItems.filter((m) => m.type === 'image').length;
+  const videoCount = mediaItems.filter((m) => m.type === 'video').length;
 
   return (
-    <section className="post-form-card" aria-label="Tạo bài viết mới">
-      <div className="post-form-header">
-        <div className="post-form-title">
-          <PenSquare size={19} color="var(--color-primary)" aria-hidden="true" />
-          <h2>Tạo bài viết mới</h2>
-        </div>
-        <span className="form-badge">
-          <ShieldCheck size={13} aria-hidden="true" />
-          Sanitize &amp; Validate
-        </span>
-      </div>
-
-      <form onSubmit={handleSubmit} className="post-form" noValidate>
-        <div className="form-row-2">
-          <div className="form-group">
-            <label htmlFor="author">Tên tác giả</label>
-            <input
-              id="author"
-              type="text"
-              placeholder="Nhập họ tên của bạn..."
-              value={author}
-              aria-invalid={Boolean(errors.author)}
-              className={errors.author ? 'input-error' : ''}
-              onChange={(e) => {
-                setAuthor(e.target.value);
-                if (errors.author) setErrors((prev) => ({ ...prev, author: '' }));
-              }}
-            />
-            {errors.author && (
-              <small className="error-text" role="alert">
-                {errors.author}
-              </small>
-            )}
+    <>
+      {/* 1. THANH ĐĂNG BÀI NHANH KIỂU FACEBOOK ("Hôm nay bạn đang nghĩ gì...") */}
+      <section className="fb-composer-bar" aria-label="Tạo bài viết nhanh">
+        <div className="fb-composer-top">
+          <div className="post-avatar fb-avatar fb-composer-avatar" aria-hidden="true">
+            {getInitials(author || currentUser)}
           </div>
 
-          <div className="form-group">
-            <label htmlFor="topic">
-              <Tag size={13} aria-hidden="true" /> Chủ đề
-            </label>
-            <select
-              id="topic"
-              value={topic}
-              onChange={(e) => setTopic(e.target.value)}
-            >
-              {TOPICS.map((item) => (
-                <option key={item} value={item}>
-                  {item}
-                </option>
-              ))}
-            </select>
-          </div>
-        </div>
-
-        <div className="form-group">
-          <div className="label-row">
-            <label htmlFor="content">Nội dung bài viết</label>
-            <span className={`char-counter ${isOverLimit ? 'over' : ''}`}>
-              {content.length}/{MAX_CONTENT_LENGTH}
+          <button
+            type="button"
+            className="fb-composer-trigger"
+            onClick={() => openComposer('text')}
+          >
+            <span>
+              {author || currentUser} ơi, hôm nay bạn đang nghĩ gì, có chuyện gì vui không?
             </span>
-          </div>
-          <textarea
-            id="content"
-            rows="3"
-            placeholder="Bạn đang nghĩ gì về buổi học hôm nay?"
-            value={content}
-            aria-invalid={Boolean(errors.content) || isOverLimit}
-            className={errors.content || isOverLimit ? 'input-error' : ''}
-            onChange={(e) => {
-              setContent(e.target.value);
-              if (errors.content) setErrors((prev) => ({ ...prev, content: '' }));
-            }}
-          />
-          {errors.content && (
-            <small className="error-text" role="alert">
-              {errors.content}
-            </small>
-          )}
+          </button>
+
+          <button
+            type="button"
+            className="fb-composer-icon-post"
+            onClick={() => openComposer('text')}
+            title="Mở khung tạo bài viết"
+            aria-label="Mở khung tạo bài viết mới"
+          >
+            <PenSquare size={18} aria-hidden="true" />
+            <span className="fb-composer-post-label">Đăng bài</span>
+          </button>
+        </div>
+
+        <div className="fb-composer-shortcuts">
+          <button
+            type="button"
+            className="fb-shortcut-btn"
+            onClick={() => openComposer('image')}
+          >
+            <ImagePlus size={18} color="#059669" aria-hidden="true" />
+            <span>Ảnh / Nhiều ảnh</span>
+          </button>
+
+          <button
+            type="button"
+            className="fb-shortcut-btn"
+            onClick={() => openComposer('video')}
+          >
+            <Video size={18} color="#e11d48" aria-hidden="true" />
+            <span>Video / Nhiều video</span>
+          </button>
+
+          <button
+            type="button"
+            className="fb-shortcut-btn"
+            onClick={() => openComposer('text')}
+          >
+            <Smile size={18} color="#d97706" aria-hidden="true" />
+            <span>Cảm xúc / Chủ đề</span>
+          </button>
         </div>
 
         {successMsg && (
-          <div className="form-success" role="status">
+          <div className="form-success" style={{ marginTop: '10px' }} role="status">
             {successMsg}
           </div>
         )}
+      </section>
 
-        <div className="form-footer-row">
-          <label className="strict-toggle">
-            <input
-              type="checkbox"
-              checked={strictDisable}
-              onChange={(e) => setStrictDisable(e.target.checked)}
-            />
-            <span>Khóa nút Đăng bài khi thiếu/vượt ký tự</span>
-          </label>
+      {/* Hidden File Inputs (Hỗ trợ chọn nhiều ảnh, nhiều video cùng lúc) */}
+      <input
+        ref={imageInputRef}
+        type="file"
+        accept="image/*"
+        multiple
+        style={{ display: 'none' }}
+        onChange={(e) => {
+          handleFilesAdded(e.target.files);
+          e.target.value = '';
+        }}
+      />
+      <input
+        ref={videoInputRef}
+        type="file"
+        accept="video/*"
+        multiple
+        style={{ display: 'none' }}
+        onChange={(e) => {
+          handleFilesAdded(e.target.files);
+          e.target.value = '';
+        }}
+      />
+      <input
+        ref={allMediaInputRef}
+        type="file"
+        accept="image/*,video/*"
+        multiple
+        style={{ display: 'none' }}
+        onChange={(e) => {
+          handleFilesAdded(e.target.files);
+          e.target.value = '';
+        }}
+      />
 
-          <button
-            type="submit"
-            className="btn btn-primary"
-            disabled={isSubmitDisabled}
+      {/* 2. FULL COMPOSER POPUP MODAL KIỂU FACEBOOK */}
+      {isOpen && (
+        <div
+          className="share-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Tạo bài viết mới"
+          onClick={() => setIsOpen(false)}
+        >
+          <div
+            className="fb-composer-modal"
+            onClick={(e) => e.stopPropagation()}
           >
-            <Send size={15} aria-hidden="true" />
-            Đăng bài
-          </button>
+            <div className="share-modal-header">
+              <h3>Tạo bài viết</h3>
+              <button
+                type="button"
+                className="share-close-btn"
+                onClick={() => setIsOpen(false)}
+                aria-label="Đóng khung tạo bài viết"
+              >
+                <X size={18} aria-hidden="true" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSubmit} className="post-form fb-modal-form" noValidate>
+              {/* Author & Audience Row */}
+              <div className="fb-modal-user-row">
+                <div className="post-avatar fb-avatar fb-composer-avatar" aria-hidden="true">
+                  {getInitials(author || currentUser)}
+                </div>
+                <div className="fb-modal-user-meta">
+                  <div className="fb-modal-user-inputs">
+                    <input
+                      id="author"
+                      type="text"
+                      className={`fb-author-inline-input ${errors.author ? 'input-error' : ''}`}
+                      placeholder="Nhập tên tác giả..."
+                      value={author}
+                      aria-label="Tên tác giả"
+                      aria-invalid={Boolean(errors.author)}
+                      onChange={(e) => {
+                        setAuthor(e.target.value);
+                        if (errors.author) setErrors((prev) => ({ ...prev, author: '' }));
+                      }}
+                    />
+                  </div>
+                  <div className="fb-submeta" style={{ marginTop: '4px' }}>
+                    <Globe size={12} aria-hidden="true" />
+                    <span>Công khai</span>
+                    {feeling && (
+                      <>
+                        <span aria-hidden="true">&middot;</span>
+                        <span>đang cảm thấy <strong>{feeling}</strong></span>
+                      </>
+                    )}
+                  </div>
+                  {errors.author && (
+                    <small className="error-text" role="alert">
+                      {errors.author}
+                    </small>
+                  )}
+                </div>
+              </div>
+
+              {/* Topic & Feeling Selectors */}
+              <div className="form-row-2">
+                <div className="form-group">
+                  <label htmlFor="topic">
+                    <Tag size={13} aria-hidden="true" /> Chủ đề
+                  </label>
+                  <select
+                    id="topic"
+                    value={topic}
+                    onChange={(e) => setTopic(e.target.value)}
+                  >
+                    {TOPICS.map((item) => (
+                      <option key={item} value={item}>
+                        {item}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="form-group">
+                  <label htmlFor="feeling">
+                    <Smile size={13} aria-hidden="true" /> Cảm xúc
+                  </label>
+                  <select
+                    id="feeling"
+                    value={feeling}
+                    onChange={(e) => setFeeling(e.target.value)}
+                  >
+                    {FEELINGS.map((f) => (
+                      <option key={f.id} value={f.id}>
+                        {f.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              {/* Text Post Area */}
+              <div className="form-group">
+                <div className="label-row">
+                  <label htmlFor="content">Nội dung bài viết</label>
+                  <span className={`char-counter ${isOverLimit ? 'over' : ''}`}>
+                    {content.length}/{MAX_CONTENT_LENGTH}
+                  </span>
+                </div>
+                <textarea
+                  ref={textareaRef}
+                  id="content"
+                  rows="4"
+                  className={`fb-modal-textarea ${errors.content || isOverLimit ? 'input-error' : ''}`}
+                  placeholder={`${author || 'Bạn'} ơi, hôm nay có chuyện gì muốn chia sẻ không?`}
+                  value={content}
+                  aria-invalid={Boolean(errors.content) || isOverLimit}
+                  onChange={(e) => {
+                    setContent(e.target.value);
+                    if (errors.content) setErrors((prev) => ({ ...prev, content: '' }));
+                  }}
+                />
+                {errors.content && (
+                  <small className="error-text" role="alert">
+                    {errors.content}
+                  </small>
+                )}
+              </div>
+
+              {/* Drag & Drop Multi-Image & Multi-Video Zone */}
+              <div
+                className={`fb-media-dropzone ${isDragging ? 'dragging' : ''}`}
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  setIsDragging(true);
+                }}
+                onDragLeave={() => setIsDragging(false)}
+                onDrop={handleDrop}
+              >
+                {mediaItems.length === 0 ? (
+                  <button
+                    type="button"
+                    className="fb-dropzone-empty"
+                    onClick={() => allMediaInputRef.current?.click()}
+                  >
+                    <UploadCloud size={26} color="var(--color-primary)" aria-hidden="true" />
+                    <strong>Thêm ảnh hoặc video (chọn nhiều file cùng lúc)</strong>
+                    <span>hoặc kéo thả hình ảnh / video vào đây</span>
+                  </button>
+                ) : (
+                  <div className="fb-composer-media-wrap">
+                    <div className="fb-composer-media-head">
+                      <span>
+                        Đã chọn:{' '}
+                        <strong>
+                          {imageCount > 0 ? `${imageCount} ảnh` : ''}
+                          {imageCount > 0 && videoCount > 0 ? ' • ' : ''}
+                          {videoCount > 0 ? `${videoCount} video` : ''}
+                        </strong>
+                      </span>
+                      <div style={{ display: 'flex', gap: '8px' }}>
+                        <button
+                          type="button"
+                          className="fb-comment-mini-btn liked"
+                          onClick={() => allMediaInputRef.current?.click()}
+                        >
+                          + Thêm ảnh/video
+                        </button>
+                        <button
+                          type="button"
+                          className="fb-comment-mini-btn danger"
+                          onClick={() => setMediaItems([])}
+                        >
+                          Xóa tất cả
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="fb-composer-preview-grid">
+                      {mediaItems.map((item) => (
+                        <div key={item.id} className="fb-preview-tile">
+                          {item.type === 'video' ? (
+                            <>
+                              <video src={item.url} muted playsInline className="fb-preview-el" />
+                              <span className="fb-video-tag">
+                                <Film size={11} aria-hidden="true" /> Video
+                              </span>
+                            </>
+                          ) : (
+                            <img src={item.url} alt={item.name} className="fb-preview-el" />
+                          )}
+                          <button
+                            type="button"
+                            className="fb-preview-remove"
+                            onClick={() => handleRemoveMedia(item.id)}
+                            aria-label={`Xóa ${item.name}`}
+                          >
+                            <X size={13} aria-hidden="true" />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {isProcessingMedia && (
+                  <div className="fb-processing-note">Đang xử lý ảnh / video...</div>
+                )}
+              </div>
+
+              {/* Add to your post toolbar (FB style) */}
+              <div className="fb-add-to-post">
+                <span>Thêm vào bài viết của bạn</span>
+                <div className="fb-add-icons">
+                  <button
+                    type="button"
+                    className="fb-add-icon-btn"
+                    onClick={() => imageInputRef.current?.click()}
+                    title="Tải lên 1 hoặc nhiều ảnh"
+                    aria-label="Tải lên ảnh"
+                  >
+                    <ImagePlus size={19} color="#059669" aria-hidden="true" />
+                  </button>
+                  <button
+                    type="button"
+                    className="fb-add-icon-btn"
+                    onClick={() => videoInputRef.current?.click()}
+                    title="Tải lên 1 hoặc nhiều video"
+                    aria-label="Tải lên video"
+                  >
+                    <Video size={19} color="#e11d48" aria-hidden="true" />
+                  </button>
+                </div>
+              </div>
+
+              <div className="form-footer-row">
+                <label className="strict-toggle">
+                  <input
+                    type="checkbox"
+                    checked={strictDisable}
+                    onChange={(e) => setStrictDisable(e.target.checked)}
+                  />
+                  <span>Khóa nút khi thiếu/vượt ký tự</span>
+                </label>
+
+                <button
+                  type="submit"
+                  className="btn btn-primary fb-submit-full"
+                  disabled={isSubmitDisabled}
+                >
+                  <Send size={16} aria-hidden="true" />
+                  {isProcessingMedia ? 'Đang tải media...' : 'Đăng bài'}
+                </button>
+              </div>
+            </form>
+          </div>
         </div>
-      </form>
-    </section>
+      )}
+    </>
   );
 }
 
