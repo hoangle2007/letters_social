@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Eye, EyeOff, PlusCircle, RotateCcw } from 'lucide-react';
 import Header from './components/Header';
+import CreatePostForm from './components/CreatePostForm';
 import NewsFeed from './components/NewsFeed';
 import Footer from './components/Footer';
 import ShareModal from './components/ShareModal';
@@ -80,6 +81,35 @@ function App() {
     window.addEventListener('storage', handleStorageSync);
     return () => window.removeEventListener('storage', handleStorageSync);
   }, []);
+
+  function handleAddPost(newPostData) {
+    const now = new Date();
+    const formattedTime = now.toLocaleTimeString('vi-VN', {
+      hour: '2-digit',
+      minute: '2-digit',
+    });
+    const newPost = {
+      id: Date.now(),
+      author: newPostData.author,
+      topic: newPostData.topic,
+      time: formattedTime,
+      content: newPostData.content,
+      likes: 0,
+      liked: false,
+      shares: 0,
+      saved: false,
+      comments: [],
+    };
+    // Thêm bài viết mới lên đầu danh sách theo nguyên tắc bất biến (Buổi 6)
+    setPosts((prev) => [newPost, ...prev]);
+  }
+
+  function handleDeletePost(id) {
+    setPosts((prev) => prev.filter((post) => post.id !== id));
+    if (sharingPostId === id) {
+      setSharingPostId(null);
+    }
+  }
 
   function handleLike(id) {
     setPosts((prev) =>
@@ -185,11 +215,11 @@ function App() {
     setHiddenIds((prev) => (prev.includes(id) ? prev : [...prev, id]));
   }
 
-  const hasExtraPosts = posts.length > initialPosts.length;
+  const hasExtraPosts = posts.some((p) => p.id === 6 || p.id === 7);
 
   function handleToggleExtraPosts() {
     if (hasExtraPosts) {
-      setPosts((prev) => prev.filter((p) => p.id <= 5));
+      setPosts((prev) => prev.filter((p) => p.id !== 6 && p.id !== 7));
     } else {
       setPosts((prev) => {
         const existingIds = new Set(prev.map((p) => p.id));
@@ -213,6 +243,8 @@ function App() {
       />
 
       <main className="page">
+        <CreatePostForm onAddPost={handleAddPost} />
+
         <div className="control-bar">
           <div className="control-group">
             <button
@@ -288,6 +320,7 @@ function App() {
             onOpenShare={(id) => setSharingPostId(id)}
             onToggleSave={handleToggleSave}
             onHidePost={handleHidePost}
+            onDelete={handleDeletePost}
           />
         )}
       </main>

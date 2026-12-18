@@ -46,6 +46,7 @@ function PostCard({
   onOpenShare,
   onToggleSave,
   onHidePost,
+  onDelete,
 }) {
   const [animState, setAnimState] = useState({ type: null, seq: 0 });
   const [showComments, setShowComments] = useState(false);
@@ -163,6 +164,7 @@ function PostCard({
           <div>
             <div className="fb-author-line">
               <strong className="post-author-name">{post.author}</strong>
+              {post.topic && <span className="topic-badge">{post.topic}</span>}
               {post.saved && (
                 <span className="saved-pill">
                   <Bookmark size={11} fill="currentColor" aria-hidden="true" />
@@ -221,7 +223,7 @@ function PostCard({
               <button
                 type="button"
                 role="menuitem"
-                className="dropdown-item danger"
+                className="dropdown-item"
                 onClick={() => {
                   setMenuOpen(false);
                   onHidePost(post.id);
@@ -229,6 +231,19 @@ function PostCard({
               >
                 <EyeOff size={16} aria-hidden="true" />
                 <span>Ẩn bài viết này</span>
+              </button>
+
+              <button
+                type="button"
+                role="menuitem"
+                className="dropdown-item danger"
+                onClick={() => {
+                  setMenuOpen(false);
+                  onDelete(post.id);
+                }}
+              >
+                <Trash2 size={16} aria-hidden="true" />
+                <span>Xóa bài viết</span>
               </button>
             </div>
           )}

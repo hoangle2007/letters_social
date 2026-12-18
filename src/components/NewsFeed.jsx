@@ -13,6 +13,7 @@ function NewsFeed({
   onOpenShare,
   onToggleSave,
   onHidePost,
+  onDelete,
 }) {
   console.log('Render NewsFeed');
 
@@ -41,6 +42,7 @@ function NewsFeed({
           onOpenShare={onOpenShare}
           onToggleSave={onToggleSave}
           onHidePost={onHidePost}
+          onDelete={onDelete}
         />
       ))}
     </section>
