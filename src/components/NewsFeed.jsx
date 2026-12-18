@@ -9,8 +9,10 @@ function NewsFeed({
   onResetFilters,
   currentUser,
   currentAvatar,
+  customReactions,
   onChangeCurrentUser,
-  onLike,
+  onReact,
+  onCreateCustomReaction,
   onEditPost,
   onAddComment,
   onEditComment,
@@ -62,8 +64,10 @@ function NewsFeed({
             post={post}
             currentUser={currentUser}
             currentAvatar={currentAvatar}
+            customReactions={customReactions}
             onChangeCurrentUser={onChangeCurrentUser}
-            onLike={onLike}
+            onReact={onReact}
+            onCreateCustomReaction={onCreateCustomReaction}
             onEditPost={onEditPost}
             onAddComment={onAddComment}
             onEditComment={onEditComment}

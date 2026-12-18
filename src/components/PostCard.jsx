@@ -14,14 +14,19 @@ import {
   Pencil,
   Send,
   Share2,
-  ThumbsUp,
+  SmilePlus,
   Trash2,
   X,
 } from 'lucide-react';
 import { formatCommentTime } from '../data/storage';
 import { MAX_CONTENT_LENGTH, sanitizeText } from '../data/sanitize';
+import { DEFAULT_REACTIONS, getPostReactionSummary } from '../data/reactions';
 import MediaLightbox from './MediaLightbox';
 import Avatar from './Avatar';
+import ReactionPicker, {
+  ReactionBadgeCircle,
+  ReactionGlyph,
+} from './ReactionPicker';
 
 const AVATAR_GRADIENTS = [
   'linear-gradient(135deg, #2563eb, #4f46e5)',
@@ -37,8 +42,10 @@ function PostCard({
   post,
   currentUser,
   currentAvatar,
+  customReactions = [],
   onChangeCurrentUser,
-  onLike,
+  onReact,
+  onCreateCustomReaction,
   onEditPost,
   onAddComment,
   onEditComment,
@@ -49,7 +56,8 @@ function PostCard({
   onHidePost,
   onDelete,
 }) {
-  const [animState, setAnimState] = useState({ type: null, seq: 0 });
+  const [animState, setAnimState] = useState({ type: null, color: '#2563eb', seq: 0 });
+  const [showReactionTray, setShowReactionTray] = useState(false);
   const [showComments, setShowComments] = useState(false);
   const [commentText, setCommentText] = useState('');
   const [editingCommentId, setEditingCommentId] = useState(null);
@@ -65,8 +73,10 @@ function PostCard({
   const [, setTimeTick] = useState(0);
 
   const menuRef = useRef(null);
+  const reactionWrapRef = useRef(null);
   const commentInputRef = useRef(null);
   const toastTimerRef = useRef(null);
+  const trayHoverTimerRef = useRef(null);
 
   console.log('Render PostCard:', post.id);
 
@@ -77,8 +87,20 @@ function PostCard({
   useEffect(() => {
     return () => {
       if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+      if (trayHoverTimerRef.current) clearTimeout(trayHoverTimerRef.current);
     };
   }, []);
+
+  useEffect(() => {
+    if (!showReactionTray) return undefined;
+    function handleOutsideTray(e) {
+      if (reactionWrapRef.current && !reactionWrapRef.current.contains(e.target)) {
+        setShowReactionTray(false);
+      }
+    }
+    document.addEventListener('mousedown', handleOutsideTray);
+    return () => document.removeEventListener('mousedown', handleOutsideTray);
+  }, [showReactionTray]);
 
   useEffect(() => {
     if (!showComments) return undefined;
@@ -134,10 +156,40 @@ function PostCard({
     flashToast('Đã cập nhật nội dung bài viết');
   }
 
-  function handleClickLike() {
-    const nextType = post.liked ? 'unlike' : 'like';
-    setAnimState((prev) => ({ type: nextType, seq: prev.seq + 1 }));
-    onLike(post.id);
+  const reactionSummary = getPostReactionSummary(post, customReactions);
+  const { activeReaction, topReactions, allEntries, total: totalReactions } = reactionSummary;
+
+  function handleSelectReaction(reactionObj) {
+    const isRemoving = activeReaction && activeReaction.id === reactionObj.id;
+    const isSwitching = Boolean(activeReaction) && !isRemoving;
+    setAnimState((prev) => ({
+      type: isRemoving ? 'unlike' : isSwitching ? 'switch' : 'like',
+      color: reactionObj.color || '#2563eb',
+      seq: prev.seq + 1,
+    }));
+    onReact(post.id, reactionObj);
+  }
+
+  function handleQuickLikeClick() {
+    if (activeReaction) {
+      handleSelectReaction(activeReaction);
+    } else {
+      handleSelectReaction(DEFAULT_REACTIONS[0]);
+    }
+  }
+
+  function handleTrayMouseEnter() {
+    if (trayHoverTimerRef.current) clearTimeout(trayHoverTimerRef.current);
+    trayHoverTimerRef.current = setTimeout(() => {
+      setShowReactionTray(true);
+    }, 180);
+  }
+
+  function handleTrayMouseLeave() {
+    if (trayHoverTimerRef.current) clearTimeout(trayHoverTimerRef.current);
+    trayHoverTimerRef.current = setTimeout(() => {
+      setShowReactionTray(false);
+    }, 280);
   }
 
   function handleToggleComments() {
@@ -461,22 +513,36 @@ function PostCard({
         </div>
       )}
 
-      {/* Facebook-style Stats Bar */}
+      {/* Facebook-style Stats Bar with Multi-Reaction Stack */}
       <div className="fb-stats-row">
-        <span className="like-counter" aria-live="polite">
+        <span
+          className="like-counter"
+          aria-live="polite"
+          title={
+            allEntries.length > 0
+              ? allEntries.map((r) => `${r.label}: ${r.count}`).join(' • ')
+              : 'Chưa có cảm xúc'
+          }
+        >
           <span
-            key={`heart-${animState.seq}`}
-            className={
-              animState.type === 'like'
-                ? 'fb-reaction-circle anim-heart-pop'
+            key={`rx-stack-${animState.seq}`}
+            className={`fb-reaction-stack ${
+              animState.type === 'like' || animState.type === 'switch'
+                ? 'anim-heart-pop'
                 : animState.type === 'unlike'
-                  ? 'fb-reaction-circle anim-heart-shrink'
-                  : 'fb-reaction-circle'
-            }
+                  ? 'anim-heart-shrink'
+                  : ''
+            }`}
           >
-            <Heart size={11} color="#ffffff" fill="#ffffff" aria-hidden="true" />
+            {topReactions.length > 0 ? (
+              topReactions.map((rx) => (
+                <ReactionBadgeCircle key={rx.id} reaction={rx} size={22} />
+              ))
+            ) : (
+              <ReactionBadgeCircle reaction={DEFAULT_REACTIONS[0]} size={22} />
+            )}
           </span>
-          <span>{post.likes}</span>
+          <span>{totalReactions}</span>
         </span>
 
         <div className="fb-stats-right">
@@ -500,13 +566,30 @@ function PostCard({
 
       {/* Facebook-style 3-Button Action Bar */}
       <div className="fb-action-bar">
-        {/* 1. Like / Unlike with Full Burst & Recoil Animation */}
-        <div className="like-btn-wrap fb-action-slot">
-          {animState.seq > 0 && animState.type === 'like' && (
+        {/* 1. Multi-Reaction Button + Hover/Click Floating Reaction Tray */}
+        <div
+          ref={reactionWrapRef}
+          className="like-btn-wrap fb-action-slot reaction-slot"
+          style={{ '--rx-active': animState.color }}
+          onMouseEnter={handleTrayMouseEnter}
+          onMouseLeave={handleTrayMouseLeave}
+        >
+          {showReactionTray && (
+            <ReactionPicker
+              customReactions={customReactions}
+              activeReactionId={activeReaction?.id || null}
+              onSelectReaction={handleSelectReaction}
+              onCreateCustomReaction={onCreateCustomReaction}
+              onClose={() => setShowReactionTray(false)}
+            />
+          )}
+
+          {animState.seq > 0 && (animState.type === 'like' || animState.type === 'switch') && (
             <>
               <span
                 key={`ring-${animState.seq}`}
                 className="like-ripple-ring"
+                style={{ borderColor: animState.color }}
                 aria-hidden="true"
               />
               <span
@@ -518,17 +601,20 @@ function PostCard({
                   <span
                     key={deg}
                     className="like-spark-dot"
-                    style={{ '--deg': `${deg}deg` }}
+                    style={{ '--deg': `${deg}deg`, background: animState.color }}
                   />
                 ))}
               </span>
-              <span
-                key={`delta-up-${animState.seq}`}
-                className="like-delta like-delta-up"
-                aria-hidden="true"
-              >
-                +1
-              </span>
+              {animState.type === 'like' && (
+                <span
+                  key={`delta-up-${animState.seq}`}
+                  className="like-delta like-delta-up"
+                  style={{ color: animState.color }}
+                  aria-hidden="true"
+                >
+                  +1
+                </span>
+              )}
             </>
           )}
 
@@ -542,32 +628,58 @@ function PostCard({
             </span>
           )}
 
-          <button
-            key={`btn-${animState.seq}`}
-            type="button"
-            className={`fb-action-btn ${post.liked ? 'liked' : ''} ${
-              animState.type === 'like'
-                ? 'anim-btn-like'
-                : animState.type === 'unlike'
-                  ? 'anim-btn-unlike'
-                  : ''
-            }`}
-            onClick={handleClickLike}
-            aria-pressed={Boolean(post.liked)}
-            aria-label={
-              post.liked
-                ? `Bỏ thích bài viết số ${post.id} của ${post.author}`
-                : `Thích bài viết số ${post.id} của ${post.author}`
-            }
-          >
-            <ThumbsUp
-              size={17}
-              fill={post.liked ? 'currentColor' : 'none'}
-              className={animState.type === 'like' ? 'anim-thumb-pop' : ''}
-              aria-hidden="true"
-            />
-            <span>{post.liked ? 'Đã thích' : 'Thích'}</span>
-          </button>
+          <div className="reaction-split-btn">
+            <button
+              key={`btn-${animState.seq}`}
+              type="button"
+              className={`fb-action-btn reaction-main-btn ${activeReaction ? 'has-reaction' : ''} ${
+                animState.type === 'like' || animState.type === 'switch'
+                  ? 'anim-btn-like'
+                  : animState.type === 'unlike'
+                    ? 'anim-btn-unlike'
+                    : ''
+              }`}
+              style={
+                activeReaction
+                  ? { color: activeReaction.color, background: activeReaction.softBg }
+                  : undefined
+              }
+              onClick={handleQuickLikeClick}
+              aria-pressed={Boolean(activeReaction)}
+              aria-label={
+                activeReaction
+                  ? `Bỏ cảm xúc ${activeReaction.label} trên bài viết của ${post.author}`
+                  : `Thích bài viết của ${post.author}`
+              }
+            >
+              <span
+                className={
+                  animState.type === 'like' || animState.type === 'switch'
+                    ? 'anim-thumb-pop'
+                    : ''
+                }
+                style={{ display: 'inline-flex', alignItems: 'center' }}
+              >
+                <ReactionGlyph
+                  iconType={activeReaction ? activeReaction.iconType : 'thumbsUp'}
+                  size={17}
+                  filled={Boolean(activeReaction)}
+                />
+              </span>
+              <span>{activeReaction ? activeReaction.label : 'Thích'}</span>
+            </button>
+
+            <button
+              type="button"
+              className="reaction-tray-toggle"
+              onClick={() => setShowReactionTray((prev) => !prev)}
+              aria-expanded={showReactionTray}
+              aria-label="Mở bảng chọn nhiều cảm xúc"
+              title="Chọn cảm xúc khác hoặc cảm xúc tự chọn"
+            >
+              <SmilePlus size={15} aria-hidden="true" />
+            </button>
+          </div>
         </div>
 
         {/* 2. Comment Button */}

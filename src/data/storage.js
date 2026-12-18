@@ -5,6 +5,7 @@ export const STORAGE_KEYS = {
   HIDDEN: 'letters_social_hidden_v1',
   AUTHOR: 'letters_social_author_v1',
   AVATAR: 'letters_social_avatar_v1',
+  CUSTOM_REACTIONS: 'letters_social_custom_reactions_v1',
   THEME: 'letters_social_theme_v1',
 };
 
@@ -94,6 +95,25 @@ export function saveStoredAvatar(avatarDataUrl) {
     } else {
       window.localStorage.setItem(STORAGE_KEYS.AVATAR, avatarDataUrl);
     }
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+export function loadStoredCustomReactions() {
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEYS.CUSTOM_REACTIONS);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+export function saveStoredCustomReactions(reactions) {
+  try {
+    window.localStorage.setItem(STORAGE_KEYS.CUSTOM_REACTIONS, JSON.stringify(reactions));
   } catch {
     // Ignore storage errors
   }

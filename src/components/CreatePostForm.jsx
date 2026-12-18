@@ -22,6 +22,7 @@ const FEELINGS = [
   { id: 'Đang tập trung', label: 'Đang tập trung' },
   { id: 'Tâm đắc', label: 'Tâm đắc' },
   { id: 'Thư giãn', label: 'Thư giãn' },
+  { id: '__custom__', label: '+ Tự nhập cảm xúc...' },
 ];
 
 function CreatePostForm({
@@ -34,6 +35,7 @@ function CreatePostForm({
   const [author, setAuthor] = useState(currentUser);
   const [topic, setTopic] = useState('React');
   const [feeling, setFeeling] = useState('');
+  const [customFeeling, setCustomFeeling] = useState('');
   const [content, setContent] = useState('');
   const [mediaItems, setMediaItems] = useState([]);
   const [isProcessingMedia, setIsProcessingMedia] = useState(false);
@@ -164,12 +166,15 @@ function CreatePostForm({
       return;
     }
 
+    const resolvedFeeling =
+      feeling === '__custom__' ? sanitizeText(customFeeling) : feeling;
+
     // Bước 3: Truyền dữ liệu hợp lệ (kèm media, feeling & avatar) lên App
     onAddPost({
       author: cleanAuthor,
       authorAvatar: currentAvatar,
       topic,
-      feeling,
+      feeling: resolvedFeeling,
       content: cleanContent,
       media: mediaItems,
     });
@@ -177,6 +182,7 @@ function CreatePostForm({
     // Bước 4: Reset form và đóng popup composer
     setTopic('React');
     setFeeling('');
+    setCustomFeeling('');
     setContent('');
     setMediaItems([]);
     setMediaNotice('');
@@ -352,10 +358,15 @@ function CreatePostForm({
                   <div className="fb-submeta" style={{ marginTop: '4px' }}>
                     <Globe size={12} aria-hidden="true" />
                     <span>Công khai</span>
-                    {feeling && (
+                    {(feeling === '__custom__' ? customFeeling.trim() : feeling) && (
                       <>
                         <span aria-hidden="true">&middot;</span>
-                        <span>đang cảm thấy <strong>{feeling}</strong></span>
+                        <span>
+                          đang cảm thấy{' '}
+                          <strong>
+                            {feeling === '__custom__' ? customFeeling.trim() : feeling}
+                          </strong>
+                        </span>
                       </>
                     )}
                   </div>
@@ -401,6 +412,16 @@ function CreatePostForm({
                       </option>
                     ))}
                   </select>
+                  {feeling === '__custom__' && (
+                    <input
+                      type="text"
+                      placeholder="Nhập cảm xúc tự chọn (vd: cực kỳ phấn khích)..."
+                      value={customFeeling}
+                      onChange={(e) => setCustomFeeling(e.target.value)}
+                      maxLength={32}
+                      style={{ marginTop: '6px' }}
+                    />
+                  )}
                 </div>
               </div>
 

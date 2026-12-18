@@ -21,11 +21,13 @@ import {
   clearStoredSocialData,
   loadStoredAuthor,
   loadStoredAvatar,
+  loadStoredCustomReactions,
   loadStoredHiddenIds,
   loadStoredPosts,
   loadStoredTheme,
   saveStoredAuthor,
   saveStoredAvatar,
+  saveStoredCustomReactions,
   saveStoredHiddenIds,
   saveStoredPosts,
   saveStoredTheme,
@@ -39,6 +41,7 @@ function App() {
   const [hiddenIds, setHiddenIds] = useState(loadStoredHiddenIds);
   const [currentUser, setCurrentUser] = useState(loadStoredAuthor);
   const [currentAvatar, setCurrentAvatar] = useState(loadStoredAvatar);
+  const [customReactions, setCustomReactions] = useState(loadStoredCustomReactions);
   const [showProfileModal, setShowProfileModal] = useState(false);
   const [sharingPostId, setSharingPostId] = useState(null);
   const [searchQuery, setSearchQuery] = useState('');
@@ -100,6 +103,10 @@ function App() {
   }, [currentAvatar]);
 
   useEffect(() => {
+    saveStoredCustomReactions(customReactions);
+  }, [customReactions]);
+
+  useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
     saveStoredTheme(theme);
   }, [theme]);
@@ -138,6 +145,14 @@ function App() {
       }
       if (e.key === STORAGE_KEYS.AVATAR) {
         setCurrentAvatar(e.newValue || '');
+      }
+      if (e.key === STORAGE_KEYS.CUSTOM_REACTIONS && e.newValue) {
+        try {
+          const syncedRx = JSON.parse(e.newValue);
+          if (Array.isArray(syncedRx)) setCustomReactions(syncedRx);
+        } catch {
+          // Ignore malformed payload
+        }
       }
     }
 
@@ -219,17 +234,53 @@ function App() {
     setDeletedBackup(null);
   }
 
-  function handleLike(id) {
+  function handleCreateCustomReaction(newReaction) {
+    setCustomReactions((prev) => [newReaction, ...prev].slice(0, 8));
+  }
+
+  function handleReact(id, reactionObj) {
     setPosts((prev) =>
-      prev.map((post) =>
-        post.id === id
-          ? {
-              ...post,
-              liked: !post.liked,
-              likes: post.liked ? post.likes - 1 : post.likes + 1,
-            }
-          : post,
-      ),
+      prev.map((post) => {
+        if (post.id !== id) return post;
+
+        const prevReactionId = post.userReaction || (post.liked ? 'like' : null);
+        const currentCounts =
+          post.reactions && typeof post.reactions === 'object'
+            ? { ...post.reactions }
+            : post.likes > 0
+              ? { like: post.likes }
+              : {};
+
+        let nextReactionId = reactionObj.id;
+
+        if (prevReactionId === reactionObj.id) {
+          // Remove active reaction
+          currentCounts[prevReactionId] = Math.max(0, (currentCounts[prevReactionId] || 1) - 1);
+          if (currentCounts[prevReactionId] === 0) delete currentCounts[prevReactionId];
+          nextReactionId = null;
+        } else {
+          // Switch from previous reaction if any
+          if (prevReactionId) {
+            currentCounts[prevReactionId] = Math.max(0, (currentCounts[prevReactionId] || 1) - 1);
+            if (currentCounts[prevReactionId] === 0) delete currentCounts[prevReactionId];
+          }
+          currentCounts[reactionObj.id] = (currentCounts[reactionObj.id] || 0) + 1;
+        }
+
+        const totalLikes = Object.values(currentCounts).reduce((sum, n) => sum + n, 0);
+        const nextCustomMeta = reactionObj.isCustom
+          ? { ...(post.customReactionMeta || {}), [reactionObj.id]: reactionObj }
+          : post.customReactionMeta;
+
+        return {
+          ...post,
+          reactions: currentCounts,
+          userReaction: nextReactionId,
+          liked: Boolean(nextReactionId),
+          likes: totalLikes,
+          customReactionMeta: nextCustomMeta,
+        };
+      }),
     );
   }
 
@@ -507,8 +558,10 @@ function App() {
             }}
             currentUser={currentUser}
             currentAvatar={currentAvatar}
+            customReactions={customReactions}
             onChangeCurrentUser={setCurrentUser}
-            onLike={handleLike}
+            onReact={handleReact}
+            onCreateCustomReaction={handleCreateCustomReaction}
             onEditPost={handleEditPost}
             onAddComment={handleAddComment}
             onEditComment={handleEditComment}
@@ -542,6 +595,7 @@ function App() {
           post={sharingPost}
           currentUser={currentUser}
           currentAvatar={currentAvatar}
+          customReactions={customReactions}
           onClose={() => setSharingPostId(null)}
           onConfirmShare={handleConfirmShare}
         />

@@ -9,3 +9,4 @@ export function sanitizeText(rawText) {
     .replace(/[ \t]+/g, ' ') // Gộp nhiều dấu cách liên tiếp thành 1 dấu cách
     .trim(); // Xóa khoảng trắng dư ở đầu và cuối
 }
+

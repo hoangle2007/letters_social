@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { Check, Globe, Heart, Link2, Share2, X } from 'lucide-react';
+import { Check, Globe, Link2, Share2, X } from 'lucide-react';
 import Avatar from './Avatar';
+import { DEFAULT_REACTIONS, getPostReactionSummary } from '../data/reactions';
+import { ReactionBadgeCircle } from './ReactionPicker';
 
 const AVATAR_GRADIENTS = [
   'linear-gradient(135deg, #2563eb, #4f46e5)',
@@ -10,7 +12,14 @@ const AVATAR_GRADIENTS = [
   'linear-gradient(135deg, #d97706, #ea580c)',
 ];
 
-function ShareModal({ post, currentUser, currentAvatar, onClose, onConfirmShare }) {
+function ShareModal({
+  post,
+  currentUser,
+  currentAvatar,
+  customReactions = [],
+  onClose,
+  onConfirmShare,
+}) {
   const [copied, setCopied] = useState(false);
   const [sharedDone, setSharedDone] = useState(false);
   const copyTimerRef = useRef(null);
@@ -37,6 +46,7 @@ function ShareModal({ post, currentUser, currentAvatar, onClose, onConfirmShare 
 
   const avatarBg = AVATAR_GRADIENTS[(post.id - 1) % AVATAR_GRADIENTS.length];
   const commentsCount = (post.comments || []).length;
+  const { topReactions, total: totalReactions } = getPostReactionSummary(post, customReactions);
 
   function handleCopyLink() {
     const shareUrl = `${window.location.origin}${window.location.pathname}#post-${post.id}`;
@@ -140,10 +150,16 @@ function ShareModal({ post, currentUser, currentAvatar, onClose, onConfirmShare 
 
           <div className="fb-stats-row" style={{ paddingBottom: 0 }}>
             <span className="like-counter">
-              <span className="fb-reaction-circle">
-                <Heart size={11} color="#ffffff" fill="#ffffff" aria-hidden="true" />
+              <span className="fb-reaction-stack">
+                {topReactions.length > 0 ? (
+                  topReactions.map((rx) => (
+                    <ReactionBadgeCircle key={rx.id} reaction={rx} size={22} />
+                  ))
+                ) : (
+                  <ReactionBadgeCircle reaction={DEFAULT_REACTIONS[0]} size={22} />
+                )}
               </span>
-              <span>{post.likes}</span>
+              <span>{totalReactions}</span>
             </span>
             <div className="fb-stats-right">
               <span>{commentsCount} bình luận</span>
