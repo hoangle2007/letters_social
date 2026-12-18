@@ -4,6 +4,7 @@ import PostCard from './PostCard';
 function NewsFeed({
   posts,
   currentUser,
+  currentAvatar,
   onChangeCurrentUser,
   onLike,
   onAddComment,
@@ -33,6 +34,7 @@ function NewsFeed({
           key={post.id}
           post={post}
           currentUser={currentUser}
+          currentAvatar={currentAvatar}
           onChangeCurrentUser={onChangeCurrentUser}
           onLike={onLike}
           onAddComment={onAddComment}

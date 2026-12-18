@@ -12,6 +12,7 @@ import {
   X,
 } from 'lucide-react';
 import { processSelectedMediaFiles } from '../data/mediaUtils';
+import Avatar from './Avatar';
 
 const MAX_CONTENT_LENGTH = 250;
 const TOPICS = ['React', 'JavaScript', 'UI/UX', 'Chia sẻ học tập'];
@@ -32,13 +33,12 @@ function sanitizeText(rawText) {
     .trim(); // Xóa khoảng trắng dư ở đầu và cuối
 }
 
-function getInitials(fullName) {
-  const parts = (fullName || 'LH').trim().split(/\s+/);
-  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
-  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
-}
-
-function CreatePostForm({ onAddPost, currentUser = 'Lê Hải Hoàng' }) {
+function CreatePostForm({
+  onAddPost,
+  currentUser = 'Lê Hải Hoàng',
+  currentAvatar = '',
+  onOpenProfile,
+}) {
   const [isOpen, setIsOpen] = useState(false);
   const [author, setAuthor] = useState(currentUser);
   const [topic, setTopic] = useState('React');
@@ -151,9 +151,10 @@ function CreatePostForm({ onAddPost, currentUser = 'Lê Hải Hoàng' }) {
       return;
     }
 
-    // Bước 3: Truyền dữ liệu hợp lệ (kèm media & feeling) lên App
+    // Bước 3: Truyền dữ liệu hợp lệ (kèm media, feeling & avatar) lên App
     onAddPost({
       author: cleanAuthor,
+      authorAvatar: currentAvatar,
       topic,
       feeling,
       content: cleanContent,
@@ -185,9 +186,15 @@ function CreatePostForm({ onAddPost, currentUser = 'Lê Hải Hoàng' }) {
       {/* 1. THANH ĐĂNG BÀI NHANH KIỂU FACEBOOK ("Hôm nay bạn đang nghĩ gì...") */}
       <section className="fb-composer-bar" aria-label="Tạo bài viết nhanh">
         <div className="fb-composer-top">
-          <div className="post-avatar fb-avatar fb-composer-avatar" aria-hidden="true">
-            {getInitials(author || currentUser)}
-          </div>
+          <button
+            type="button"
+            className="avatar-click-btn"
+            onClick={onOpenProfile}
+            title="Đổi ảnh đại diện"
+            aria-label="Đổi ảnh đại diện"
+          >
+            <Avatar src={currentAvatar} name={author || currentUser} size={42} />
+          </button>
 
           <button
             type="button"
@@ -310,9 +317,7 @@ function CreatePostForm({ onAddPost, currentUser = 'Lê Hải Hoàng' }) {
             <form onSubmit={handleSubmit} className="post-form fb-modal-form" noValidate>
               {/* Author & Audience Row */}
               <div className="fb-modal-user-row">
-                <div className="post-avatar fb-avatar fb-composer-avatar" aria-hidden="true">
-                  {getInitials(author || currentUser)}
-                </div>
+                <Avatar src={currentAvatar} name={author || currentUser} size={42} />
                 <div className="fb-modal-user-meta">
                   <div className="fb-modal-user-inputs">
                     <input

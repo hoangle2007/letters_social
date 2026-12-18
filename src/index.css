@@ -2086,6 +2086,142 @@ summary:focus-visible {
   }
 }
 
+/* =========================================================
+   PROFILE AVATAR COMPONENT & PROFILE AVATAR MODAL
+   ========================================================= */
+.avatar-circle {
+  border-radius: 50%;
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #ffffff;
+  font-weight: 700;
+  flex-shrink: 0;
+  user-select: none;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.16);
+}
+
+.avatar-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.profile-pill-btn {
+  padding: 5px 14px 5px 6px;
+  transition: background-color 160ms ease, transform 140ms ease;
+}
+
+.profile-pill-btn:hover {
+  background: rgba(255, 255, 255, 0.26);
+}
+
+.header-avatar-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.header-cam-dot {
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: #0f172a;
+  color: #ffffff;
+  border: 1.5px solid #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.avatar-click-btn {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  border-radius: 50%;
+  display: inline-flex;
+  transition: transform 150ms ease;
+}
+
+.avatar-click-btn:hover {
+  transform: scale(1.06);
+}
+
+.profile-modal-card {
+  max-width: 480px;
+}
+
+.profile-avatar-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding: 6px 0 4px;
+}
+
+.profile-avatar-preview-wrap {
+  position: relative;
+  display: inline-flex;
+}
+
+.profile-cam-badge {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 2px solid var(--color-surface);
+  background: var(--color-primary);
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.35);
+}
+
+.profile-cam-badge:hover {
+  background: var(--color-primary-hover);
+}
+
+.profile-upload-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.avatar-presets-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.avatar-preset-btn {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 150ms ease, border-color 150ms ease;
+}
+
+.avatar-preset-btn:hover {
+  transform: scale(1.1);
+}
+
+.avatar-preset-btn.selected {
+  border-color: var(--color-fg);
+  box-shadow: 0 0 0 2px var(--color-ring);
+}
+
 .btn-like:active {
   transform: scale(0.94);
 }

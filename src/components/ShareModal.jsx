@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Check, Globe, Heart, Link2, Share2, X } from 'lucide-react';
+import Avatar from './Avatar';
 
 const AVATAR_GRADIENTS = [
   'linear-gradient(135deg, #2563eb, #4f46e5)',
@@ -9,13 +10,7 @@ const AVATAR_GRADIENTS = [
   'linear-gradient(135deg, #d97706, #ea580c)',
 ];
 
-function getInitials(fullName) {
-  const parts = fullName.trim().split(/\s+/);
-  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
-  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
-}
-
-function ShareModal({ post, onClose, onConfirmShare }) {
+function ShareModal({ post, currentUser, currentAvatar, onClose, onConfirmShare }) {
   const [copied, setCopied] = useState(false);
   const [sharedDone, setSharedDone] = useState(false);
 
@@ -83,13 +78,16 @@ function ShareModal({ post, onClose, onConfirmShare }) {
         <article className="share-post-preview">
           <div className="post-meta" style={{ marginBottom: '10px' }}>
             <div className="post-author-wrap">
-              <div
-                className="post-avatar fb-avatar"
-                style={{ background: avatarBg }}
-                aria-hidden="true"
-              >
-                {getInitials(post.author)}
-              </div>
+              <Avatar
+                src={
+                  post.author === currentUser && currentAvatar
+                    ? currentAvatar
+                    : post.authorAvatar || ''
+                }
+                name={post.author}
+                size={42}
+                gradient={avatarBg}
+              />
               <div>
                 <strong className="post-author-name">{post.author}</strong>
                 <div className="fb-submeta">

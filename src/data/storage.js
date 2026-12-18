@@ -4,6 +4,7 @@ export const STORAGE_KEYS = {
   POSTS: 'letters_social_posts_v1',
   HIDDEN: 'letters_social_hidden_v1',
   AUTHOR: 'letters_social_author_v1',
+  AVATAR: 'letters_social_avatar_v1',
   THEME: 'letters_social_theme_v1',
 };
 
@@ -73,6 +74,26 @@ export function loadStoredAuthor() {
 export function saveStoredAuthor(name) {
   try {
     window.localStorage.setItem(STORAGE_KEYS.AUTHOR, name);
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+export function loadStoredAvatar() {
+  try {
+    return window.localStorage.getItem(STORAGE_KEYS.AVATAR) || '';
+  } catch {
+    return '';
+  }
+}
+
+export function saveStoredAvatar(avatarDataUrl) {
+  try {
+    if (!avatarDataUrl) {
+      window.localStorage.removeItem(STORAGE_KEYS.AVATAR);
+    } else {
+      window.localStorage.setItem(STORAGE_KEYS.AVATAR, avatarDataUrl);
+    }
   } catch {
     // Ignore storage errors
   }

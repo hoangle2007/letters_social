@@ -5,14 +5,17 @@ import CreatePostForm from './components/CreatePostForm';
 import NewsFeed from './components/NewsFeed';
 import Footer from './components/Footer';
 import ShareModal from './components/ShareModal';
+import ProfileAvatarModal from './components/ProfileAvatarModal';
 import { extraSamplePosts, initialPosts } from './data/posts';
 import {
   clearStoredSocialData,
   loadStoredAuthor,
+  loadStoredAvatar,
   loadStoredHiddenIds,
   loadStoredPosts,
   loadStoredTheme,
   saveStoredAuthor,
+  saveStoredAvatar,
   saveStoredHiddenIds,
   saveStoredPosts,
   saveStoredTheme,
@@ -25,6 +28,8 @@ function App() {
   const [theme, setTheme] = useState(loadStoredTheme);
   const [hiddenIds, setHiddenIds] = useState(loadStoredHiddenIds);
   const [currentUser, setCurrentUser] = useState(loadStoredAuthor);
+  const [currentAvatar, setCurrentAvatar] = useState(loadStoredAvatar);
+  const [showProfileModal, setShowProfileModal] = useState(false);
   const [sharingPostId, setSharingPostId] = useState(null);
 
   console.log('Render App');
@@ -44,6 +49,10 @@ function App() {
   useEffect(() => {
     saveStoredAuthor(currentUser);
   }, [currentUser]);
+
+  useEffect(() => {
+    saveStoredAvatar(currentAvatar);
+  }, [currentAvatar]);
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
@@ -76,6 +85,9 @@ function App() {
       if (e.key === STORAGE_KEYS.AUTHOR && e.newValue) {
         setCurrentUser(e.newValue);
       }
+      if (e.key === STORAGE_KEYS.AVATAR) {
+        setCurrentAvatar(e.newValue || '');
+      }
     }
 
     window.addEventListener('storage', handleStorageSync);
@@ -91,6 +103,7 @@ function App() {
     const newPost = {
       id: Date.now(),
       author: newPostData.author,
+      authorAvatar: newPostData.authorAvatar || currentAvatar,
       topic: newPostData.topic,
       feeling: newPostData.feeling || '',
       time: formattedTime,
@@ -137,6 +150,7 @@ function App() {
     const newComment = {
       id: `c-${now}-${Math.random().toString(36).slice(2, 6)}`,
       author: currentUser,
+      authorAvatar: currentAvatar,
       time,
       createdAt: now,
       text,
@@ -240,15 +254,28 @@ function App() {
     setHiddenIds([]);
   }
 
+  function handleSaveProfile({ name, avatar }) {
+    setCurrentUser(name);
+    setCurrentAvatar(avatar);
+  }
+
   return (
     <>
       <Header
         theme={theme}
         onToggleTheme={() => setTheme((prev) => (prev === 'light' ? 'dark' : 'light'))}
+        currentUser={currentUser}
+        currentAvatar={currentAvatar}
+        onOpenProfile={() => setShowProfileModal(true)}
       />
 
       <main className="page">
-        <CreatePostForm onAddPost={handleAddPost} currentUser={currentUser} />
+        <CreatePostForm
+          onAddPost={handleAddPost}
+          currentUser={currentUser}
+          currentAvatar={currentAvatar}
+          onOpenProfile={() => setShowProfileModal(true)}
+        />
 
         <div className="control-bar">
           <div className="control-group">
@@ -316,6 +343,7 @@ function App() {
           <NewsFeed
             posts={visiblePosts}
             currentUser={currentUser}
+            currentAvatar={currentAvatar}
             onChangeCurrentUser={setCurrentUser}
             onLike={handleLike}
             onAddComment={handleAddComment}
@@ -335,8 +363,19 @@ function App() {
       {sharingPost && (
         <ShareModal
           post={sharingPost}
+          currentUser={currentUser}
+          currentAvatar={currentAvatar}
           onClose={() => setSharingPostId(null)}
           onConfirmShare={handleConfirmShare}
+        />
+      )}
+
+      {showProfileModal && (
+        <ProfileAvatarModal
+          currentUser={currentUser}
+          currentAvatar={currentAvatar}
+          onSaveProfile={handleSaveProfile}
+          onClose={() => setShowProfileModal(false)}
         />
       )}
     </>

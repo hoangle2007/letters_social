@@ -96,3 +96,4 @@ function MediaLightbox({ items, activeIndex, onChangeIndex, onClose }) {
 }
 
 export default MediaLightbox;
+

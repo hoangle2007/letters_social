@@ -1,6 +1,13 @@
-import { BookOpen, GraduationCap, Moon, Sun } from 'lucide-react';
+import { BookOpen, Camera, Moon, Sun } from 'lucide-react';
+import Avatar from './Avatar';
 
-function Header({ theme = 'light', onToggleTheme }) {
+function Header({
+  theme = 'light',
+  onToggleTheme,
+  currentUser = 'Lê Hải Hoàng',
+  currentAvatar = '',
+  onOpenProfile,
+}) {
   const isDark = theme === 'dark';
 
   return (
@@ -17,10 +24,21 @@ function Header({ theme = 'light', onToggleTheme }) {
         </div>
 
         <div className="header-meta">
-          <span className="student-pill">
-            <GraduationCap size={15} aria-hidden="true" />
-            501250289 &bull; Lê Hải Hoàng
-          </span>
+          <button
+            type="button"
+            className="student-pill profile-pill-btn"
+            onClick={onOpenProfile}
+            title="Nhấn để đổi ảnh đại diện & tên hồ sơ"
+            aria-label="Đổi ảnh đại diện và hồ sơ cá nhân"
+          >
+            <span className="header-avatar-wrap">
+              <Avatar src={currentAvatar} name={currentUser} size={30} />
+              <span className="header-cam-dot" aria-hidden="true">
+                <Camera size={9} />
+              </span>
+            </span>
+            <span>501250289 &bull; {currentUser}</span>
+          </button>
 
           {onToggleTheme && (
             <button

@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 import { formatCommentTime } from '../data/storage';
 import MediaLightbox from './MediaLightbox';
+import Avatar from './Avatar';
 
 const AVATAR_GRADIENTS = [
   'linear-gradient(135deg, #2563eb, #4f46e5)',
@@ -31,15 +32,10 @@ const AVATAR_GRADIENTS = [
 
 const SPARK_ANGLES = [0, 60, 120, 180, 240, 300];
 
-function getInitials(fullName) {
-  const parts = (fullName || 'U').trim().split(/\s+/);
-  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
-  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
-}
-
 function PostCard({
   post,
   currentUser,
+  currentAvatar,
   onChangeCurrentUser,
   onLike,
   onAddComment,
@@ -151,6 +147,10 @@ function PostCard({
   }
 
   const avatarBg = AVATAR_GRADIENTS[(post.id - 1) % AVATAR_GRADIENTS.length];
+  const postAvatarSrc =
+    post.author === currentUser && currentAvatar
+      ? currentAvatar
+      : post.authorAvatar || '';
   const comments = post.comments || [];
   const mediaList = (post.media || []).filter((item) => item && item.url);
   const visibleMedia = mediaList.slice(0, 4);
@@ -169,13 +169,12 @@ function PostCard({
       {/* Facebook-style Post Header */}
       <div className="post-meta">
         <div className="post-author-wrap">
-          <div
-            className="post-avatar fb-avatar"
-            style={{ background: avatarBg }}
-            aria-hidden="true"
-          >
-            {getInitials(post.author)}
-          </div>
+          <Avatar
+            src={postAvatarSrc}
+            name={post.author}
+            size={42}
+            gradient={avatarBg}
+          />
           <div>
             <div className="fb-author-line">
               <strong className="post-author-name">{post.author}</strong>
@@ -530,14 +529,17 @@ function PostCard({
             <ul className="fb-comment-list">
               {comments.map((cmt) => {
                 const isEditingThis = editingCommentId === cmt.id;
+                const cmtAvatarSrc =
+                  cmt.isSelf || cmt.author === currentUser
+                    ? currentAvatar
+                    : cmt.authorAvatar || '';
                 return (
                   <li key={cmt.id} className="fb-comment-item">
-                    <div
-                      className={`fb-comment-avatar ${cmt.isSelf ? 'self' : ''}`}
-                      aria-hidden="true"
-                    >
-                      {getInitials(cmt.author)}
-                    </div>
+                    <Avatar
+                      src={cmtAvatarSrc}
+                      name={cmt.author}
+                      size={32}
+                    />
                     <div className="fb-comment-body">
                       {isEditingThis ? (
                         <form
@@ -635,9 +637,7 @@ function PostCard({
           )}
 
           <form className="fb-comment-form" onSubmit={handleSubmitComment}>
-            <div className="fb-comment-avatar self" aria-hidden="true">
-              {getInitials(currentUser)}
-            </div>
+            <Avatar src={currentAvatar} name={currentUser} size={32} />
             <div className="fb-comment-input-wrap">
               <input
                 ref={commentInputRef}
