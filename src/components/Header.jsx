@@ -18,8 +18,8 @@ function Header({
             <BookOpen size={22} />
           </div>
           <div>
-            <h1>Letters Social Mini</h1>
-            <p>Bảng tin lớp Ứng dụng Web &bull; Phiên bản 2.0 (React + Vite)</p>
+            <h1>Letters Social Mini 2.0</h1>
+            <p>Bảng tin lớp Ứng dụng Web &bull; React + Vite</p>
           </div>
         </div>
 
