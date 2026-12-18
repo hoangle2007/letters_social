@@ -1,72 +1,28 @@
 import { useState } from 'react';
-import {
-  Award,
-  Check,
-  Coffee,
-  Flame,
-  Frown,
-  Heart,
-  Laugh,
-  PartyPopper,
-  Plus,
-  Rocket,
-  Sparkles,
-  Star,
-  ThumbsUp,
-  X,
-  Zap,
-} from 'lucide-react';
+import { Check, Plus, X } from 'lucide-react';
 import {
   CUSTOM_REACTION_COLORS,
-  CUSTOM_REACTION_ICONS,
   getAllReactions,
+  REAL_CUSTOM_EMOJIS,
+  resolveReactionEmoji,
 } from '../data/reactions';
 import { sanitizeText } from '../data/sanitize';
 
-export function ReactionGlyph({ iconType, size = 15, color = 'currentColor', filled = false }) {
-  const fillVal = filled ? color : 'none';
-  switch (iconType) {
-    case 'heart':
-      return <Heart size={size} color={color} fill={fillVal} aria-hidden="true" />;
-    case 'laugh':
-      return <Laugh size={size} color={color} aria-hidden="true" />;
-    case 'sparkles':
-      return <Sparkles size={size} color={color} fill={fillVal} aria-hidden="true" />;
-    case 'frown':
-      return <Frown size={size} color={color} aria-hidden="true" />;
-    case 'flame':
-      return <Flame size={size} color={color} fill={fillVal} aria-hidden="true" />;
-    case 'star':
-      return <Star size={size} color={color} fill={fillVal} aria-hidden="true" />;
-    case 'zap':
-      return <Zap size={size} color={color} fill={fillVal} aria-hidden="true" />;
-    case 'award':
-      return <Award size={size} color={color} aria-hidden="true" />;
-    case 'party':
-      return <PartyPopper size={size} color={color} aria-hidden="true" />;
-    case 'rocket':
-      return <Rocket size={size} color={color} aria-hidden="true" />;
-    case 'coffee':
-      return <Coffee size={size} color={color} aria-hidden="true" />;
-    case 'thumbsUp':
-    default:
-      return <ThumbsUp size={size} color={color} fill={fillVal} aria-hidden="true" />;
-  }
-}
-
 export function ReactionBadgeCircle({ reaction, size = 22 }) {
-  const iconSize = Math.max(10, Math.round(size * 0.54));
+  const emoji = resolveReactionEmoji(reaction);
   return (
     <span
-      className="fb-reaction-circle"
+      className="fb-reaction-emoji-badge"
       style={{
         width: `${size}px`,
         height: `${size}px`,
-        background: reaction.gradient || reaction.color,
+        fontSize: `${Math.round(size * 0.72)}px`,
+        background: reaction.softBg || 'var(--color-surface-subtle)',
       }}
       title={reaction.label}
+      aria-hidden="true"
     >
-      <ReactionGlyph iconType={reaction.iconType} size={iconSize} color="#ffffff" filled />
+      {emoji}
     </span>
   );
 }
@@ -76,27 +32,35 @@ function ReactionPicker({
   activeReactionId,
   onSelectReaction,
   onCreateCustomReaction,
+  onPinTray,
   onClose,
 }) {
   const [showCustomForm, setShowCustomForm] = useState(false);
+  const [customEmoji, setCustomEmoji] = useState('🔥');
   const [customLabel, setCustomLabel] = useState('');
-  const [customIcon, setCustomIcon] = useState('star');
   const [customColorIdx, setCustomColorIdx] = useState(0);
 
   const allReactions = getAllReactions(customReactions);
 
+  function handleOpenCustomForm() {
+    onPinTray?.();
+    setShowCustomForm(true);
+  }
+
   function handleSaveCustom(e) {
     e.preventDefault();
     const clean = sanitizeText(customLabel);
-    if (!clean) return;
+    const chosenEmoji = (customEmoji || '🔥').trim();
+    if (!clean || !chosenEmoji) return;
+
     const palette = CUSTOM_REACTION_COLORS[customColorIdx] || CUSTOM_REACTION_COLORS[0];
     const newReaction = {
       id: `custom-${Date.now().toString(36)}`,
+      emoji: chosenEmoji,
       label: clean.slice(0, 18),
       color: palette.color,
       softBg: `${palette.color}22`,
       gradient: palette.gradient,
-      iconType: customIcon,
       isCustom: true,
     };
     onCreateCustomReaction(newReaction);
@@ -117,6 +81,7 @@ function ReactionPicker({
         <div className="reaction-tray-row">
           {allReactions.map((reaction) => {
             const isActive = activeReactionId === reaction.id;
+            const emoji = resolveReactionEmoji(reaction);
             return (
               <button
                 key={reaction.id}
@@ -124,33 +89,25 @@ function ReactionPicker({
                 className={`reaction-option-btn ${isActive ? 'selected' : ''}`}
                 style={{ '--rx-color': reaction.color }}
                 onClick={() => {
-                  onSelectReaction(reaction);
+                  onSelectReaction({ ...reaction, emoji });
                   onClose();
                 }}
                 aria-label={`Thả cảm xúc ${reaction.label}`}
                 title={reaction.label}
               >
-                <span
-                  className="reaction-option-circle"
-                  style={{ background: reaction.gradient }}
-                >
-                  <ReactionGlyph
-                    iconType={reaction.iconType}
-                    size={18}
-                    color="#ffffff"
-                    filled
-                  />
+                <span className="reaction-emoji-ball" aria-hidden="true">
+                  {emoji}
                 </span>
                 <span className="reaction-tooltip">{reaction.label}</span>
               </button>
             );
           })}
 
-          {/* + Custom Reaction Trigger */}
+          {/* + Custom Real Emoji Reaction */}
           <button
             type="button"
             className="reaction-option-btn reaction-add-custom"
-            onClick={() => setShowCustomForm(true)}
+            onClick={handleOpenCustomForm}
             aria-label="Tạo cảm xúc tự chọn"
             title="Tạo cảm xúc tự chọn"
           >
@@ -163,7 +120,10 @@ function ReactionPicker({
       ) : (
         <form className="custom-reaction-form" onSubmit={handleSaveCustom}>
           <div className="custom-rx-header">
-            <strong>Tạo cảm xúc tự chọn</strong>
+            <strong>
+              <span style={{ marginRight: '6px' }}>{customEmoji}</span>
+              Tạo cảm xúc tự chọn
+            </strong>
             <button
               type="button"
               className="custom-rx-close"
@@ -174,55 +134,63 @@ function ReactionPicker({
             </button>
           </div>
 
-          <input
-            type="text"
-            className="custom-rx-input"
-            placeholder="Tên cảm xúc (vd: Đỉnh chóp, 10 điểm...)"
-            value={customLabel}
-            onChange={(e) => setCustomLabel(e.target.value)}
-            maxLength={18}
-            autoFocus
-          />
+          <div className="custom-rx-inputs-row">
+            <input
+              type="text"
+              className="custom-rx-emoji-input"
+              value={customEmoji}
+              onChange={(e) => setCustomEmoji(e.target.value)}
+              maxLength={4}
+              aria-label="Icon cảm xúc"
+              title="Nhập hoặc chọn icon bên dưới"
+            />
+            <input
+              type="text"
+              className="custom-rx-input"
+              placeholder="Tên cảm xúc (vd: Đỉnh chóp, 10 điểm...)"
+              value={customLabel}
+              onChange={(e) => setCustomLabel(e.target.value)}
+              maxLength={18}
+              autoFocus
+            />
+          </div>
 
-          <div className="custom-rx-picks">
-            <div className="custom-rx-icons">
-              {CUSTOM_REACTION_ICONS.map((ic) => (
-                <button
-                  key={ic.id}
-                  type="button"
-                  className={`custom-rx-chip ${customIcon === ic.id ? 'active' : ''}`}
-                  onClick={() => setCustomIcon(ic.id)}
-                  title={ic.label}
-                  aria-label={ic.label}
-                >
-                  <ReactionGlyph iconType={ic.id} size={15} filled />
-                </button>
-              ))}
-            </div>
+          <div className="custom-rx-emoji-grid">
+            {REAL_CUSTOM_EMOJIS.map((em) => (
+              <button
+                key={em}
+                type="button"
+                className={`custom-rx-emoji-btn ${customEmoji === em ? 'active' : ''}`}
+                onClick={() => setCustomEmoji(em)}
+                aria-label={`Chọn icon ${em}`}
+              >
+                {em}
+              </button>
+            ))}
+          </div>
 
-            <div className="custom-rx-colors">
-              {CUSTOM_REACTION_COLORS.map((c, idx) => (
-                <button
-                  key={c.id}
-                  type="button"
-                  className={`custom-rx-swatch ${customColorIdx === idx ? 'active' : ''}`}
-                  style={{ background: c.gradient }}
-                  onClick={() => setCustomColorIdx(idx)}
-                  aria-label={`Chọn màu ${c.id}`}
-                >
-                  {customColorIdx === idx && <Check size={11} color="#ffffff" aria-hidden="true" />}
-                </button>
-              ))}
-            </div>
+          <div className="custom-rx-colors">
+            {CUSTOM_REACTION_COLORS.map((c, idx) => (
+              <button
+                key={c.id}
+                type="button"
+                className={`custom-rx-swatch ${customColorIdx === idx ? 'active' : ''}`}
+                style={{ background: c.gradient }}
+                onClick={() => setCustomColorIdx(idx)}
+                aria-label={`Chọn màu ${c.id}`}
+              >
+                {customColorIdx === idx && <Check size={11} color="#ffffff" aria-hidden="true" />}
+              </button>
+            ))}
           </div>
 
           <button
             type="submit"
             className="btn btn-primary custom-rx-submit"
-            disabled={!customLabel.trim()}
+            disabled={!customLabel.trim() || !customEmoji.trim()}
           >
             <Check size={14} aria-hidden="true" />
-            Thả cảm xúc này
+            Thả {customEmoji} {customLabel.trim() || 'cảm xúc này'}
           </button>
         </form>
       )}

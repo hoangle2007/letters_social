@@ -17,12 +17,13 @@ import Avatar from './Avatar';
 
 const FEELINGS = [
   { id: '', label: 'Không chọn' },
-  { id: 'Hào hứng', label: 'Hào hứng' },
-  { id: 'Vui vẻ', label: 'Vui vẻ' },
-  { id: 'Đang tập trung', label: 'Đang tập trung' },
-  { id: 'Tâm đắc', label: 'Tâm đắc' },
-  { id: 'Thư giãn', label: 'Thư giãn' },
-  { id: '__custom__', label: '+ Tự nhập cảm xúc...' },
+  { id: '🤩 Hào hứng', label: '🤩 Hào hứng' },
+  { id: '😄 Vui vẻ', label: '😄 Vui vẻ' },
+  { id: '🔥 Cháy hết mình', label: '🔥 Cháy hết mình' },
+  { id: '💻 Đang tập trung', label: '💻 Đang tập trung' },
+  { id: '🥰 Tâm đắc', label: '🥰 Tâm đắc' },
+  { id: '☕ Thư giãn', label: '☕ Thư giãn' },
+  { id: '__custom__', label: '✨ Tự nhập cảm xúc...' },
 ];
 
 function CreatePostForm({

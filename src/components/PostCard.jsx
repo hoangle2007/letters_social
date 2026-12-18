@@ -15,18 +15,20 @@ import {
   Send,
   Share2,
   SmilePlus,
+  ThumbsUp,
   Trash2,
   X,
 } from 'lucide-react';
 import { formatCommentTime } from '../data/storage';
 import { MAX_CONTENT_LENGTH, sanitizeText } from '../data/sanitize';
-import { DEFAULT_REACTIONS, getPostReactionSummary } from '../data/reactions';
+import {
+  DEFAULT_REACTIONS,
+  getPostReactionSummary,
+  resolveReactionEmoji,
+} from '../data/reactions';
 import MediaLightbox from './MediaLightbox';
 import Avatar from './Avatar';
-import ReactionPicker, {
-  ReactionBadgeCircle,
-  ReactionGlyph,
-} from './ReactionPicker';
+import ReactionPicker, { ReactionBadgeCircle } from './ReactionPicker';
 
 const AVATAR_GRADIENTS = [
   'linear-gradient(135deg, #2563eb, #4f46e5)',
@@ -37,6 +39,13 @@ const AVATAR_GRADIENTS = [
 ];
 
 const SPARK_ANGLES = [0, 60, 120, 180, 240, 300];
+const FLOAT_EMOJI_TRACKS = [
+  { id: 'f1', dx: '-34px', dy: '-72px', rot: '-22deg', delay: '0ms', scale: 1.05 },
+  { id: 'f2', dx: '-14px', dy: '-96px', rot: '14deg', delay: '45ms', scale: 1.22 },
+  { id: 'f3', dx: '4px', dy: '-108px', rot: '-8deg', delay: '20ms', scale: 1.32 },
+  { id: 'f4', dx: '22px', dy: '-88px', rot: '20deg', delay: '70ms', scale: 1.12 },
+  { id: 'f5', dx: '38px', dy: '-66px', rot: '-16deg', delay: '95ms', scale: 0.95 },
+];
 
 function PostCard({
   post,
@@ -56,8 +65,14 @@ function PostCard({
   onHidePost,
   onDelete,
 }) {
-  const [animState, setAnimState] = useState({ type: null, color: '#2563eb', seq: 0 });
+  const [animState, setAnimState] = useState({
+    type: null,
+    color: '#2563eb',
+    emoji: '👍',
+    seq: 0,
+  });
   const [showReactionTray, setShowReactionTray] = useState(false);
+  const [trayPinned, setTrayPinned] = useState(false);
   const [showComments, setShowComments] = useState(false);
   const [commentText, setCommentText] = useState('');
   const [editingCommentId, setEditingCommentId] = useState(null);
@@ -96,10 +111,21 @@ function PostCard({
     function handleOutsideTray(e) {
       if (reactionWrapRef.current && !reactionWrapRef.current.contains(e.target)) {
         setShowReactionTray(false);
+        setTrayPinned(false);
+      }
+    }
+    function handleEsc(e) {
+      if (e.key === 'Escape') {
+        setShowReactionTray(false);
+        setTrayPinned(false);
       }
     }
     document.addEventListener('mousedown', handleOutsideTray);
-    return () => document.removeEventListener('mousedown', handleOutsideTray);
+    window.addEventListener('keydown', handleEsc);
+    return () => {
+      document.removeEventListener('mousedown', handleOutsideTray);
+      window.removeEventListener('keydown', handleEsc);
+    };
   }, [showReactionTray]);
 
   useEffect(() => {
@@ -165,6 +191,7 @@ function PostCard({
     setAnimState((prev) => ({
       type: isRemoving ? 'unlike' : isSwitching ? 'switch' : 'like',
       color: reactionObj.color || '#2563eb',
+      emoji: resolveReactionEmoji(reactionObj),
       seq: prev.seq + 1,
     }));
     onReact(post.id, reactionObj);
@@ -180,16 +207,30 @@ function PostCard({
 
   function handleTrayMouseEnter() {
     if (trayHoverTimerRef.current) clearTimeout(trayHoverTimerRef.current);
+    if (trayPinned) return;
     trayHoverTimerRef.current = setTimeout(() => {
       setShowReactionTray(true);
-    }, 180);
+    }, 220);
   }
 
   function handleTrayMouseLeave() {
     if (trayHoverTimerRef.current) clearTimeout(trayHoverTimerRef.current);
+    if (trayPinned) return;
     trayHoverTimerRef.current = setTimeout(() => {
       setShowReactionTray(false);
-    }, 280);
+    }, 320);
+  }
+
+  function handleToggleTrayButton(e) {
+    e.stopPropagation();
+    if (trayHoverTimerRef.current) clearTimeout(trayHoverTimerRef.current);
+    if (showReactionTray && trayPinned) {
+      setShowReactionTray(false);
+      setTrayPinned(false);
+    } else {
+      setShowReactionTray(true);
+      setTrayPinned(true);
+    }
   }
 
   function handleToggleComments() {
@@ -268,7 +309,10 @@ function PostCard({
           : 'count-4';
 
   return (
-    <article id={`post-${post.id}`} className="post-card fb-post">
+    <article
+      id={`post-${post.id}`}
+      className={`post-card fb-post ${showReactionTray || menuOpen ? 'post-card-elevated' : ''}`}
+    >
       {/* Facebook-style Post Header */}
       <div className="post-meta">
         <div className="post-author-wrap">
@@ -580,7 +624,11 @@ function PostCard({
               activeReactionId={activeReaction?.id || null}
               onSelectReaction={handleSelectReaction}
               onCreateCustomReaction={onCreateCustomReaction}
-              onClose={() => setShowReactionTray(false)}
+              onPinTray={() => setTrayPinned(true)}
+              onClose={() => {
+                setShowReactionTray(false);
+                setTrayPinned(false);
+              }}
             />
           )}
 
@@ -605,6 +653,27 @@ function PostCard({
                   />
                 ))}
               </span>
+              <span
+                key={`fountain-${animState.seq}`}
+                className="reaction-emoji-fountain"
+                aria-hidden="true"
+              >
+                {FLOAT_EMOJI_TRACKS.map((tr) => (
+                  <span
+                    key={tr.id}
+                    className="reaction-flying-emoji"
+                    style={{
+                      '--dx': tr.dx,
+                      '--dy': tr.dy,
+                      '--rot': tr.rot,
+                      '--sc': tr.scale,
+                      animationDelay: tr.delay,
+                    }}
+                  >
+                    {animState.emoji}
+                  </span>
+                ))}
+              </span>
               {animState.type === 'like' && (
                 <span
                   key={`delta-up-${animState.seq}`}
@@ -619,13 +688,22 @@ function PostCard({
           )}
 
           {animState.seq > 0 && animState.type === 'unlike' && (
-            <span
-              key={`delta-down-${animState.seq}`}
-              className="like-delta like-delta-down"
-              aria-hidden="true"
-            >
-              -1
-            </span>
+            <>
+              <span
+                key={`drop-emoji-${animState.seq}`}
+                className="reaction-drop-emoji"
+                aria-hidden="true"
+              >
+                {animState.emoji}
+              </span>
+              <span
+                key={`delta-down-${animState.seq}`}
+                className="like-delta like-delta-down"
+                aria-hidden="true"
+              >
+                -1
+              </span>
+            </>
           )}
 
           <div className="reaction-split-btn">
@@ -660,24 +738,26 @@ function PostCard({
                 }
                 style={{ display: 'inline-flex', alignItems: 'center' }}
               >
-                <ReactionGlyph
-                  iconType={activeReaction ? activeReaction.iconType : 'thumbsUp'}
-                  size={17}
-                  filled={Boolean(activeReaction)}
-                />
+                {activeReaction ? (
+                  <span className="btn-real-emoji" aria-hidden="true">
+                    {resolveReactionEmoji(activeReaction)}
+                  </span>
+                ) : (
+                  <ThumbsUp size={17} aria-hidden="true" />
+                )}
               </span>
               <span>{activeReaction ? activeReaction.label : 'Thích'}</span>
             </button>
 
             <button
               type="button"
-              className="reaction-tray-toggle"
-              onClick={() => setShowReactionTray((prev) => !prev)}
+              className={`reaction-tray-toggle ${showReactionTray ? 'open' : ''}`}
+              onClick={handleToggleTrayButton}
               aria-expanded={showReactionTray}
               aria-label="Mở bảng chọn nhiều cảm xúc"
               title="Chọn cảm xúc khác hoặc cảm xúc tự chọn"
             >
-              <SmilePlus size={15} aria-hidden="true" />
+              <SmilePlus size={16} aria-hidden="true" />
             </button>
           </div>
         </div>
