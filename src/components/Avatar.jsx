@@ -47,3 +47,4 @@ function Avatar({ src = '', name = 'User', size = 40, gradient, className = '' }
 }
 
 export default Avatar;
+

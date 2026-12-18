@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Check, Globe, Heart, Link2, Share2, X } from 'lucide-react';
 import Avatar from './Avatar';
 
@@ -13,6 +13,8 @@ const AVATAR_GRADIENTS = [
 function ShareModal({ post, currentUser, currentAvatar, onClose, onConfirmShare }) {
   const [copied, setCopied] = useState(false);
   const [sharedDone, setSharedDone] = useState(false);
+  const copyTimerRef = useRef(null);
+  const shareTimerRef = useRef(null);
 
   useEffect(() => {
     const prevOverflow = document.body.style.overflow;
@@ -26,6 +28,8 @@ function ShareModal({ post, currentUser, currentAvatar, onClose, onConfirmShare 
     return () => {
       document.body.style.overflow = prevOverflow;
       window.removeEventListener('keydown', handleKeyDown);
+      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+      if (shareTimerRef.current) clearTimeout(shareTimerRef.current);
     };
   }, [onClose]);
 
@@ -37,14 +41,16 @@ function ShareModal({ post, currentUser, currentAvatar, onClose, onConfirmShare 
   function handleCopyLink() {
     const shareUrl = `${window.location.origin}${window.location.pathname}#post-${post.id}`;
     navigator.clipboard?.writeText(shareUrl).catch(() => {});
+    if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
     setCopied(true);
-    setTimeout(() => setCopied(false), 1800);
+    copyTimerRef.current = setTimeout(() => setCopied(false), 1800);
   }
 
   function handleShareNow() {
     onConfirmShare(post.id);
     setSharedDone(true);
-    setTimeout(() => {
+    if (shareTimerRef.current) clearTimeout(shareTimerRef.current);
+    shareTimerRef.current = setTimeout(() => {
       onClose();
     }, 650);
   }

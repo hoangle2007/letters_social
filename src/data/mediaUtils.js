@@ -58,16 +58,20 @@ function readSmallVideoAsDataUrl(file) {
 
 export async function processSelectedMediaFiles(fileList) {
   const files = Array.from(fileList || []);
-  const results = [];
+  const items = [];
+  let rejectedCount = 0;
 
   for (const file of files) {
     const isImage = file.type.startsWith('image/');
     const isVideo = file.type.startsWith('video/');
-    if (!isImage && !isVideo) continue;
+    if (!isImage && !isVideo) {
+      rejectedCount += 1;
+      continue;
+    }
 
     if (isImage) {
       const url = await compressImageToDataUrl(file);
-      results.push({
+      items.push({
         id: `m-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
         type: 'image',
         url,
@@ -76,7 +80,7 @@ export async function processSelectedMediaFiles(fileList) {
       });
     } else if (isVideo) {
       const { url, persistent } = await readSmallVideoAsDataUrl(file);
-      results.push({
+      items.push({
         id: `m-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
         type: 'video',
         url,
@@ -86,7 +90,20 @@ export async function processSelectedMediaFiles(fileList) {
     }
   }
 
-  return results;
+  return { items, rejectedCount };
+}
+
+export function revokeMediaUrls(mediaItems) {
+  if (!Array.isArray(mediaItems)) return;
+  for (const item of mediaItems) {
+    if (item && typeof item.url === 'string' && item.url.startsWith('blob:')) {
+      try {
+        URL.revokeObjectURL(item.url);
+      } catch {
+        // Ignore already-revoked blob URLs
+      }
+    }
+  }
 }
 
 /**

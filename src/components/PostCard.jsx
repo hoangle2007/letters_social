@@ -19,6 +19,7 @@ import {
   X,
 } from 'lucide-react';
 import { formatCommentTime } from '../data/storage';
+import { MAX_CONTENT_LENGTH, sanitizeText } from '../data/sanitize';
 import MediaLightbox from './MediaLightbox';
 import Avatar from './Avatar';
 
@@ -38,6 +39,7 @@ function PostCard({
   currentAvatar,
   onChangeCurrentUser,
   onLike,
+  onEditPost,
   onAddComment,
   onEditComment,
   onToggleCommentLike,
@@ -52,20 +54,39 @@ function PostCard({
   const [commentText, setCommentText] = useState('');
   const [editingCommentId, setEditingCommentId] = useState(null);
   const [editingText, setEditingText] = useState('');
+  const [editingPost, setEditingPost] = useState(false);
+  const [postDraft, setPostDraft] = useState(post.content || '');
+  const [postEditError, setPostEditError] = useState('');
   const [editingName, setEditingName] = useState(false);
   const [nameDraft, setNameDraft] = useState(currentUser);
   const [menuOpen, setMenuOpen] = useState(false);
   const [toastMsg, setToastMsg] = useState('');
   const [lightboxIndex, setLightboxIndex] = useState(null);
+  const [, setTimeTick] = useState(0);
 
   const menuRef = useRef(null);
   const commentInputRef = useRef(null);
+  const toastTimerRef = useRef(null);
 
   console.log('Render PostCard:', post.id);
 
   useEffect(() => {
     setNameDraft(currentUser);
   }, [currentUser]);
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!showComments) return undefined;
+    const interval = setInterval(() => {
+      setTimeTick((t) => t + 1);
+    }, 60000);
+    return () => clearInterval(interval);
+  }, [showComments]);
 
   useEffect(() => {
     if (!menuOpen) return undefined;
@@ -79,8 +100,38 @@ function PostCard({
   }, [menuOpen]);
 
   function flashToast(msg) {
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
     setToastMsg(msg);
-    setTimeout(() => setToastMsg(''), 2200);
+    toastTimerRef.current = setTimeout(() => setToastMsg(''), 2200);
+  }
+
+  function handleStartEditPost() {
+    setPostDraft(post.content || '');
+    setPostEditError('');
+    setEditingPost(true);
+    setMenuOpen(false);
+  }
+
+  function handleSavePostEdit(e) {
+    e.preventDefault();
+    const clean = sanitizeText(postDraft);
+    const hasMedia = Array.isArray(post.media) && post.media.length > 0;
+    if (!clean && !hasMedia) {
+      setPostEditError('Nội dung bài viết không được để trống.');
+      return;
+    }
+    if (clean && clean.length < 5) {
+      setPostEditError('Nội dung bài viết cần tối thiểu 5 ký tự.');
+      return;
+    }
+    if (clean.length > MAX_CONTENT_LENGTH) {
+      setPostEditError(`Nội dung không được vượt quá ${MAX_CONTENT_LENGTH} ký tự.`);
+      return;
+    }
+    onEditPost(post.id, clean);
+    setEditingPost(false);
+    setPostEditError('');
+    flashToast('Đã cập nhật nội dung bài viết');
   }
 
   function handleClickLike() {
@@ -101,9 +152,9 @@ function PostCard({
 
   function handleSubmitComment(e) {
     e.preventDefault();
-    const trimmed = commentText.trim();
-    if (!trimmed) return;
-    onAddComment(post.id, trimmed);
+    const cleaned = sanitizeText(commentText);
+    if (!cleaned) return;
+    onAddComment(post.id, cleaned);
     setCommentText('');
     setShowComments(true);
     setTimeout(() => commentInputRef.current?.focus(), 20);
@@ -125,16 +176,16 @@ function PostCard({
 
   function handleSaveEdit(e, commentId) {
     e.preventDefault();
-    const trimmed = editingText.trim();
-    if (!trimmed) return;
-    onEditComment(post.id, commentId, trimmed);
+    const cleaned = sanitizeText(editingText);
+    if (!cleaned) return;
+    onEditComment(post.id, commentId, cleaned);
     setEditingCommentId(null);
     setEditingText('');
   }
 
   function handleSaveUserName(e) {
     e.preventDefault();
-    const cleaned = nameDraft.trim() || 'Lê Hải Hoàng';
+    const cleaned = sanitizeText(nameDraft) || 'Lê Hải Hoàng';
     onChangeCurrentUser(cleaned);
     setEditingName(false);
   }
@@ -196,6 +247,12 @@ function PostCard({
               <span aria-hidden="true">&middot;</span>
               <Globe size={12} aria-hidden="true" />
               <span>Công khai</span>
+              {post.edited && (
+                <>
+                  <span aria-hidden="true">&middot;</span>
+                  <span>Đã chỉnh sửa</span>
+                </>
+              )}
             </div>
           </div>
         </div>
@@ -215,6 +272,16 @@ function PostCard({
 
           {menuOpen && (
             <div className="post-dropdown" role="menu">
+              <button
+                type="button"
+                role="menuitem"
+                className="dropdown-item"
+                onClick={handleStartEditPost}
+              >
+                <Pencil size={16} aria-hidden="true" />
+                <span>Chỉnh sửa bài viết</span>
+              </button>
+
               <button
                 type="button"
                 role="menuitem"
@@ -269,8 +336,56 @@ function PostCard({
         </div>
       </div>
 
-      {/* Post Body */}
-      {post.content && <p className="post-content fb-content">{post.content}</p>}
+      {/* Post Body or Inline Edit Mode */}
+      {editingPost ? (
+        <form className="post-edit-box" onSubmit={handleSavePostEdit}>
+          <textarea
+            className="post-edit-textarea"
+            value={postDraft}
+            onChange={(e) => {
+              setPostDraft(e.target.value);
+              if (postEditError) setPostEditError('');
+            }}
+            rows="3"
+            autoFocus
+            aria-label="Chỉnh sửa nội dung bài viết"
+          />
+          {postEditError && (
+            <small className="error-text" role="alert">
+              {postEditError}
+            </small>
+          )}
+          <div className="post-edit-footer">
+            <span
+              className={`char-counter ${postDraft.length > MAX_CONTENT_LENGTH ? 'over' : ''}`}
+            >
+              {postDraft.length}/{MAX_CONTENT_LENGTH}
+            </span>
+            <div style={{ display: 'flex', gap: '8px' }}>
+              <button
+                type="button"
+                className="btn btn-secondary"
+                style={{ minHeight: '36px', padding: '6px 12px', fontSize: '0.82rem' }}
+                onClick={() => {
+                  setEditingPost(false);
+                  setPostEditError('');
+                }}
+              >
+                Hủy
+              </button>
+              <button
+                type="submit"
+                className="btn btn-primary"
+                style={{ minHeight: '36px', padding: '6px 14px', fontSize: '0.82rem' }}
+              >
+                Lưu thay đổi
+              </button>
+            </div>
+          </div>
+        </form>
+      ) : (
+        post.content && <p className="post-content fb-content">{post.content}</p>
+      )}
 
       {/* Facebook-style Multi-Image & Multi-Video Collage Grid */}
       {mediaList.length > 0 && (

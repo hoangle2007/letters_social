@@ -1,5 +1,13 @@
-import { useEffect, useState } from 'react';
-import { Eye, EyeOff, PlusCircle, RotateCcw } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  Bookmark,
+  Eye,
+  EyeOff,
+  PlusCircle,
+  RotateCcw,
+  Search,
+  X,
+} from 'lucide-react';
 import Header from './components/Header';
 import CreatePostForm from './components/CreatePostForm';
 import NewsFeed from './components/NewsFeed';
@@ -7,6 +15,8 @@ import Footer from './components/Footer';
 import ShareModal from './components/ShareModal';
 import ProfileAvatarModal from './components/ProfileAvatarModal';
 import { extraSamplePosts, initialPosts } from './data/posts';
+import { revokeMediaUrls } from './data/mediaUtils';
+import { TOPICS } from './data/sanitize';
 import {
   clearStoredSocialData,
   loadStoredAuthor,
@@ -31,13 +41,48 @@ function App() {
   const [currentAvatar, setCurrentAvatar] = useState(loadStoredAvatar);
   const [showProfileModal, setShowProfileModal] = useState(false);
   const [sharingPostId, setSharingPostId] = useState(null);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [activeFilter, setActiveFilter] = useState('all');
+  const [deletedBackup, setDeletedBackup] = useState(null);
+
+  const undoTimerRef = useRef(null);
 
   console.log('Render App');
 
-  const visiblePosts = posts.filter((post) => !hiddenIds.includes(post.id));
-  const sharingPost = posts.find((post) => post.id === sharingPostId) || null;
+  const unhiddenPosts = useMemo(
+    () => posts.filter((post) => !hiddenIds.includes(post.id)),
+    [posts, hiddenIds],
+  );
 
-  // Persist posts, hiddenIds, theme, and commenter name automatically to localStorage
+  const savedCount = useMemo(
+    () => unhiddenPosts.filter((post) => post.saved).length,
+    [unhiddenPosts],
+  );
+
+  const filteredPosts = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return unhiddenPosts.filter((post) => {
+      if (activeFilter === 'saved' && !post.saved) return false;
+      if (activeFilter !== 'all' && activeFilter !== 'saved' && post.topic !== activeFilter) {
+        return false;
+      }
+      if (!q) return true;
+      return (
+        (post.author || '').toLowerCase().includes(q) ||
+        (post.content || '').toLowerCase().includes(q) ||
+        (post.topic || '').toLowerCase().includes(q)
+      );
+    });
+  }, [unhiddenPosts, activeFilter, searchQuery]);
+
+  const sharingPost = useMemo(
+    () => posts.find((post) => post.id === sharingPostId) || null,
+    [posts, sharingPostId],
+  );
+
+  const hasActiveFilter = activeFilter !== 'all' || searchQuery.trim().length > 0;
+
+  // Persist posts, hiddenIds, theme, avatar & commenter name to localStorage
   useEffect(() => {
     saveStoredPosts(posts);
   }, [posts]);
@@ -63,7 +108,13 @@ function App() {
     document.title = 'Letters Social';
   }, []);
 
-  // Real-time cross-tab synchronization when commenting/liking in another tab
+  useEffect(() => {
+    return () => {
+      if (undoTimerRef.current) clearTimeout(undoTimerRef.current);
+    };
+  }, []);
+
+  // Real-time cross-tab synchronization
   useEffect(() => {
     function handleStorageSync(e) {
       if (e.key === STORAGE_KEYS.POSTS && e.newValue) {
@@ -71,7 +122,7 @@ function App() {
           const synced = JSON.parse(e.newValue);
           if (Array.isArray(synced)) setPosts(synced);
         } catch {
-          // Ignore malformed storage payload
+          // Ignore malformed payload
         }
       }
       if (e.key === STORAGE_KEYS.HIDDEN && e.newValue) {
@@ -79,7 +130,7 @@ function App() {
           const syncedHidden = JSON.parse(e.newValue);
           if (Array.isArray(syncedHidden)) setHiddenIds(syncedHidden);
         } catch {
-          // Ignore malformed storage payload
+          // Ignore malformed payload
         }
       }
       if (e.key === STORAGE_KEYS.AUTHOR && e.newValue) {
@@ -113,20 +164,59 @@ function App() {
       liked: false,
       shares: 0,
       saved: false,
+      edited: false,
       comments: [],
     };
-    // Thêm bài viết mới lên đầu danh sách theo nguyên tắc bất biến (Buổi 6)
     setPosts((prev) => [newPost, ...prev]);
     if (newPostData.author) {
       setCurrentUser(newPostData.author);
     }
+    if (activeFilter !== 'all' && activeFilter !== newPost.topic) {
+      setActiveFilter('all');
+    }
+  }
+
+  function handleEditPost(id, cleanContent) {
+    setPosts((prev) =>
+      prev.map((post) =>
+        post.id === id ? { ...post, content: cleanContent, edited: true } : post,
+      ),
+    );
   }
 
   function handleDeletePost(id) {
+    const index = posts.findIndex((p) => p.id === id);
+    if (index === -1) return;
+    const removedPost = posts[index];
+
+    if (deletedBackup) {
+      revokeMediaUrls(deletedBackup.post.media);
+    }
+    if (undoTimerRef.current) clearTimeout(undoTimerRef.current);
+
+    setDeletedBackup({ post: removedPost, index });
     setPosts((prev) => prev.filter((post) => post.id !== id));
     if (sharingPostId === id) {
       setSharingPostId(null);
     }
+
+    undoTimerRef.current = setTimeout(() => {
+      revokeMediaUrls(removedPost.media);
+      setDeletedBackup(null);
+    }, 5500);
+  }
+
+  function handleUndoDelete() {
+    if (!deletedBackup) return;
+    if (undoTimerRef.current) clearTimeout(undoTimerRef.current);
+    const { post, index } = deletedBackup;
+    setPosts((prev) => {
+      if (prev.some((p) => p.id === post.id)) return prev;
+      const copy = [...prev];
+      copy.splice(Math.min(index, copy.length), 0, post);
+      return copy;
+    });
+    setDeletedBackup(null);
   }
 
   function handleLike(id) {
@@ -249,9 +339,13 @@ function App() {
   }
 
   function handleResetAllData() {
+    posts.forEach((p) => revokeMediaUrls(p.media));
     clearStoredSocialData();
     setPosts(initialPosts);
     setHiddenIds([]);
+    setSearchQuery('');
+    setActiveFilter('all');
+    setDeletedBackup(null);
   }
 
   function handleSaveProfile({ name, avatar }) {
@@ -339,13 +433,83 @@ function App() {
           </button>
         </div>
 
+        {/* Search & Topic / Saved Filter Toolbar */}
+        {showFeed && (
+          <div className="feed-toolbar" aria-label="Tìm kiếm và lọc bài viết">
+            <div className="feed-search-wrap">
+              <Search size={16} color="var(--color-muted-fg)" aria-hidden="true" />
+              <input
+                type="text"
+                className="feed-search-input"
+                placeholder="Tìm kiếm bài viết theo tác giả, nội dung hoặc chủ đề..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                aria-label="Tìm kiếm bài viết"
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  className="feed-search-clear"
+                  onClick={() => setSearchQuery('')}
+                  aria-label="Xóa từ khóa tìm kiếm"
+                >
+                  <X size={13} aria-hidden="true" />
+                </button>
+              )}
+            </div>
+
+            <div className="filter-pills-row" role="tablist" aria-label="Lọc theo chủ đề">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeFilter === 'all'}
+                className={`filter-pill ${activeFilter === 'all' ? 'active' : ''}`}
+                onClick={() => setActiveFilter('all')}
+              >
+                Tất cả ({unhiddenPosts.length})
+              </button>
+
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeFilter === 'saved'}
+                className={`filter-pill ${activeFilter === 'saved' ? 'active' : ''}`}
+                onClick={() => setActiveFilter('saved')}
+              >
+                <Bookmark size={12} aria-hidden="true" />
+                Đã lưu ({savedCount})
+              </button>
+
+              {TOPICS.map((topic) => (
+                <button
+                  key={topic}
+                  type="button"
+                  role="tab"
+                  aria-selected={activeFilter === topic}
+                  className={`filter-pill ${activeFilter === topic ? 'active' : ''}`}
+                  onClick={() => setActiveFilter(topic)}
+                >
+                  {topic}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
         {showFeed && (
           <NewsFeed
-            posts={visiblePosts}
+            posts={filteredPosts}
+            totalCount={unhiddenPosts.length}
+            hasActiveFilter={hasActiveFilter}
+            onResetFilters={() => {
+              setSearchQuery('');
+              setActiveFilter('all');
+            }}
             currentUser={currentUser}
             currentAvatar={currentAvatar}
             onChangeCurrentUser={setCurrentUser}
             onLike={handleLike}
+            onEditPost={handleEditPost}
             onAddComment={handleAddComment}
             onEditComment={handleEditComment}
             onToggleCommentLike={handleToggleCommentLike}
@@ -359,6 +523,19 @@ function App() {
       </main>
 
       <Footer />
+
+      {deletedBackup && (
+        <div className="global-undo-toast" role="status" aria-live="polite">
+          <span>Đã xóa bài viết của {deletedBackup.post.author}</span>
+          <button
+            type="button"
+            className="undo-toast-btn"
+            onClick={handleUndoDelete}
+          >
+            Hoàn tác
+          </button>
+        </div>
+      )}
 
       {sharingPost && (
         <ShareModal

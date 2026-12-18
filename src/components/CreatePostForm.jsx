@@ -11,11 +11,10 @@ import {
   Video,
   X,
 } from 'lucide-react';
-import { processSelectedMediaFiles } from '../data/mediaUtils';
+import { processSelectedMediaFiles, revokeMediaUrls } from '../data/mediaUtils';
+import { MAX_CONTENT_LENGTH, sanitizeText, TOPICS } from '../data/sanitize';
 import Avatar from './Avatar';
 
-const MAX_CONTENT_LENGTH = 250;
-const TOPICS = ['React', 'JavaScript', 'UI/UX', 'Chia sẻ học tập'];
 const FEELINGS = [
   { id: '', label: 'Không chọn' },
   { id: 'Hào hứng', label: 'Hào hứng' },
@@ -24,14 +23,6 @@ const FEELINGS = [
   { id: 'Tâm đắc', label: 'Tâm đắc' },
   { id: 'Thư giãn', label: 'Thư giãn' },
 ];
-
-// Hàm khử trùng và chuẩn hóa chuỗi đầu vào (Sanitization - Buổi 6)
-function sanitizeText(rawText) {
-  return rawText
-    .replace(/<[^>]*>/g, '') // Loại bỏ thẻ HTML thô (vd: <script>, <b>)
-    .replace(/[ \t]+/g, ' ') // Gộp nhiều dấu cách liên tiếp thành 1 dấu cách
-    .trim(); // Xóa khoảng trắng dư ở đầu và cuối
-}
 
 function CreatePostForm({
   onAddPost,
@@ -48,6 +39,7 @@ function CreatePostForm({
   const [isProcessingMedia, setIsProcessingMedia] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
   const [errors, setErrors] = useState({});
+  const [mediaNotice, setMediaNotice] = useState('');
   const [strictDisable, setStrictDisable] = useState(false);
   const [successMsg, setSuccessMsg] = useState('');
 
@@ -55,10 +47,17 @@ function CreatePostForm({
   const videoInputRef = useRef(null);
   const allMediaInputRef = useRef(null);
   const textareaRef = useRef(null);
+  const successTimerRef = useRef(null);
 
   useEffect(() => {
-    setAuthor((prev) => (prev ? prev : currentUser));
+    setAuthor(currentUser);
   }, [currentUser]);
+
+  useEffect(() => {
+    return () => {
+      if (successTimerRef.current) clearTimeout(successTimerRef.current);
+    };
+  }, []);
 
   useEffect(() => {
     if (!isOpen) return undefined;
@@ -92,13 +91,17 @@ function CreatePostForm({
   async function handleFilesAdded(fileList) {
     if (!fileList || fileList.length === 0) return;
     setIsProcessingMedia(true);
+    setMediaNotice('');
     try {
-      const processed = await processSelectedMediaFiles(fileList);
-      if (processed.length > 0) {
-        setMediaItems((prev) => [...prev, ...processed]);
+      const { items, rejectedCount } = await processSelectedMediaFiles(fileList);
+      if (items.length > 0) {
+        setMediaItems((prev) => [...prev, ...items]);
         if (errors.content) {
           setErrors((prev) => ({ ...prev, content: '' }));
         }
+      }
+      if (rejectedCount > 0) {
+        setMediaNotice(`Đã bỏ qua ${rejectedCount} tệp không phải ảnh hoặc video.`);
       }
     } finally {
       setIsProcessingMedia(false);
@@ -106,7 +109,17 @@ function CreatePostForm({
   }
 
   function handleRemoveMedia(id) {
-    setMediaItems((prev) => prev.filter((item) => item.id !== id));
+    setMediaItems((prev) => {
+      const target = prev.find((item) => item.id === id);
+      if (target) revokeMediaUrls([target]);
+      return prev.filter((item) => item.id !== id);
+    });
+  }
+
+  function handleClearAllMedia() {
+    revokeMediaUrls(mediaItems);
+    setMediaItems([]);
+    setMediaNotice('');
   }
 
   function handleDrop(e) {
@@ -166,10 +179,12 @@ function CreatePostForm({
     setFeeling('');
     setContent('');
     setMediaItems([]);
+    setMediaNotice('');
     setErrors({});
     setIsOpen(false);
     setSuccessMsg('Đã đăng bài viết mới lên đầu bảng tin!');
-    setTimeout(() => setSuccessMsg(''), 2800);
+    if (successTimerRef.current) clearTimeout(successTimerRef.current);
+    successTimerRef.current = setTimeout(() => setSuccessMsg(''), 2800);
   }
 
   const isOverLimit = content.length > MAX_CONTENT_LENGTH;
@@ -459,7 +474,7 @@ function CreatePostForm({
                         <button
                           type="button"
                           className="fb-comment-mini-btn danger"
-                          onClick={() => setMediaItems([])}
+                          onClick={handleClearAllMedia}
                         >
                           Xóa tất cả
                         </button>
@@ -495,6 +510,11 @@ function CreatePostForm({
 
                 {isProcessingMedia && (
                   <div className="fb-processing-note">Đang xử lý ảnh / video...</div>
+                )}
+                {mediaNotice && (
+                  <small className="error-text" style={{ display: 'block', marginTop: '6px' }} role="alert">
+                    {mediaNotice}
+                  </small>
                 )}
               </div>
 

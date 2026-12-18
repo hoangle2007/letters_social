@@ -248,54 +248,6 @@ summary:focus-visible {
   color: var(--color-primary);
 }
 
-.tab-title-preview {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  padding: 7px 12px;
-  border-radius: 10px;
-  background: var(--color-surface-subtle);
-  border: 1px solid var(--color-border);
-  font-family: var(--font-mono);
-  font-size: 0.78rem;
-  color: var(--color-muted-fg);
-}
-
-.tab-title-preview strong {
-  color: var(--color-fg);
-}
-
-/* View Switcher Tabs */
-.view-tabs {
-  display: inline-flex;
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: 13px;
-  padding: 4px;
-  gap: 4px;
-  margin-bottom: 18px;
-}
-
-.view-tab {
-  min-height: 40px;
-  padding: 8px 16px;
-  border-radius: 10px;
-  border: 0;
-  background: transparent;
-  color: var(--color-muted-fg);
-  font-size: 0.88rem;
-  font-weight: 600;
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  transition: background-color 180ms ease, color 180ms ease;
-}
-
-.view-tab.active {
-  background: var(--color-primary);
-  color: #ffffff;
-}
-
 /* NewsFeed & PostCard */
 .feed {
   margin-top: 20px;
@@ -2222,192 +2174,180 @@ summary:focus-visible {
   box-shadow: 0 0 0 2px var(--color-ring);
 }
 
-.btn-like:active {
-  transform: scale(0.94);
+/* =========================================================
+   FEED SEARCH, FILTER PILLS, INLINE EDIT POST & UNDO TOAST
+   ========================================================= */
+.feed-toolbar {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 14px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: 14px 16px;
+  box-shadow: var(--shadow-sm);
 }
 
-/* Unmounted State Banner */
-.unmounted-banner {
-  margin-top: 20px;
+.feed-search-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--color-surface-subtle);
+  border: 1px solid var(--color-border);
+}
+
+.feed-search-wrap:focus-within {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px var(--color-ring);
+}
+
+.feed-search-input {
+  flex: 1;
+  border: 0;
+  background: transparent;
+  color: var(--color-fg);
+  font-family: inherit;
+  font-size: 0.88rem;
+  min-height: 34px;
+  outline: none;
+}
+
+.feed-search-clear {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 0;
+  background: var(--color-border);
+  color: var(--color-fg);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.filter-pills-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.filter-pill {
+  min-height: 34px;
+  padding: 5px 13px;
+  border-radius: 999px;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface-subtle);
+  color: var(--color-muted-fg);
+  font-size: 0.8rem;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease;
+}
+
+.filter-pill:hover {
+  border-color: var(--color-primary);
+  color: var(--color-fg);
+}
+
+.filter-pill.active {
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+  color: #ffffff;
+}
+
+.feed-empty-state {
   background: var(--color-surface);
   border: 1px dashed var(--color-border);
   border-radius: var(--radius-md);
-  padding: 36px 24px;
+  padding: 36px 20px;
   text-align: center;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 10px;
-}
-
-.unmounted-banner h3 {
-  margin: 0;
-  font-family: var(--font-heading);
-  font-size: 1.35rem;
-}
-
-.unmounted-banner p {
-  margin: 0;
-  max-width: 460px;
-  font-size: 0.9rem;
   color: var(--color-muted-fg);
 }
 
-/* Lab Panel & Graphify Cards */
-.panel-card {
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  padding: 18px;
-  box-shadow: var(--shadow-sm);
+.feed-empty-state p {
+  margin: 0;
+  font-size: 0.92rem;
 }
 
-.panel-stack {
+/* Inline Post Edit Box */
+.post-edit-box {
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 8px;
+  margin: 10px 0 14px;
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--color-surface-subtle);
+  border: 1px solid var(--color-primary);
 }
 
-.panel-title {
-  margin: 0 0 12px;
+.post-edit-textarea {
+  width: 100%;
+  min-height: 76px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-fg);
+  font-family: inherit;
+  font-size: 0.94rem;
+  resize: vertical;
+  outline: none;
+}
+
+.post-edit-textarea:focus {
+  border-color: var(--color-primary);
+}
+
+.post-edit-footer {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  font-size: 0.96rem;
-  font-weight: 700;
-  color: var(--color-fg);
+  gap: 10px;
+  flex-wrap: wrap;
 }
 
-.panel-title-left {
+/* Global Floating Undo Snackbar */
+.global-undo-toast {
+  position: fixed;
+  bottom: 22px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 75;
+  background: #0f172a;
+  color: #f8fafc;
+  padding: 10px 14px 10px 18px;
+  border-radius: 14px;
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.35);
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-}
-
-.log-list {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  max-height: 230px;
-  overflow-y: auto;
-  padding-right: 4px;
-}
-
-.log-item {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 8px 10px;
-  border-radius: 10px;
-  background: var(--color-surface-subtle);
-  border-left: 3px solid var(--color-primary);
-  font-family: var(--font-mono);
-  font-size: 0.76rem;
-}
-
-.log-item.setup {
-  border-left-color: var(--color-accent);
-}
-
-.log-item.cleanup {
-  border-left-color: var(--color-heart);
-}
-
-.log-item.like {
-  border-left-color: var(--color-secondary);
-}
-
-.log-time {
-  color: var(--color-muted-fg);
-  flex-shrink: 0;
-}
-
-/* Checklist */
-.checklist {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.checklist-item {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font-size: 0.85rem;
-  padding: 8px 10px;
-  border-radius: 10px;
-  background: var(--color-surface-subtle);
-  color: var(--color-muted-fg);
-}
-
-.checklist-item.done {
-  color: var(--color-fg);
-  background: var(--color-accent-soft);
-}
-
-/* QA Accordions */
-.qa-list {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.qa-item {
-  border: 1px solid var(--color-border);
-  border-radius: 12px;
-  background: var(--color-surface-subtle);
-  overflow: hidden;
-}
-
-.qa-item summary {
-  padding: 12px 14px;
+  gap: 14px;
   font-size: 0.86rem;
-  font-weight: 600;
-  cursor: pointer;
-  list-style: none;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
+  font-weight: 500;
+  animation: commentSlideIn 200ms ease-out;
 }
 
-.qa-item summary::-webkit-details-marker {
-  display: none;
+.undo-toast-btn {
+  border: 0;
+  border-radius: 8px;
+  padding: 6px 12px;
+  background: var(--color-primary);
+  color: #ffffff;
+  font-size: 0.82rem;
+  font-weight: 700;
 }
 
-.qa-answer {
-  padding: 0 14px 12px;
-  font-size: 0.84rem;
-  line-height: 1.6;
-  color: var(--color-muted-fg);
-}
-
-/* Graphify Architecture Map */
-.graph-canvas-wrap {
-  width: 100%;
-  overflow-x: auto;
-  border-radius: 14px;
-  border: 1px solid var(--color-border);
-  background: var(--color-surface-subtle);
-  padding: 12px;
-}
-
-.graph-node {
-  cursor: pointer;
-  transition: transform 180ms ease;
-}
-
-.graph-detail-box {
-  margin-top: 14px;
-  padding: 14px 16px;
-  border-radius: 12px;
-  background: var(--color-surface-subtle);
-  border: 1px solid var(--color-border);
+.undo-toast-btn:hover {
+  background: var(--color-primary-hover);
 }
 
 /* Footer */
@@ -2418,12 +2358,6 @@ summary:focus-visible {
   border-top: 1px solid var(--color-border);
   color: var(--color-muted-fg);
   font-size: 0.86rem;
-}
-
-@media (max-width: 960px) {
-  .workspace-grid {
-    grid-template-columns: 1fr;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {

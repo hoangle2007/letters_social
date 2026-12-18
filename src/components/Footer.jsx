@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import { MessageSquarePlus, Send } from 'lucide-react';
+import { sanitizeText } from '../data/sanitize';
 
 function Footer() {
   const feedbackRef = useRef(null);
@@ -8,14 +9,13 @@ function Footer() {
 
   function handleFeedbackSubmit(e) {
     e.preventDefault();
-    const rawValue = feedbackRef.current.value.trim();
-    if (!rawValue) {
+    const cleanValue = sanitizeText(feedbackRef.current.value);
+    if (!cleanValue) {
       setIsError(true);
       setNotice('Vui lòng nhập góp ý trước khi gửi.');
       feedbackRef.current.focus();
       return;
     }
-    const cleanValue = rawValue.replace(/<[^>]*>/g, '').replace(/[ \t]+/g, ' ').trim();
     setIsError(false);
     setNotice(`Đã ghi nhận góp ý: "${cleanValue}"`);
     feedbackRef.current.value = '';
