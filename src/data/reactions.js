@@ -57,21 +57,43 @@ export const DEFAULT_REACTIONS = [
   },
 ];
 
-export const REAL_CUSTOM_EMOJIS = [
-  '🔥', '🎉', '🤩', '😎', '💯', '👏',
-  '🙏', '🤯', '🥳', '🚀', '☕', '💎',
-  '🫶', '👑', '⚡', '🌈', '🏆', '✨',
-  '🥹', '🫡', '💀', '🤡', '🎵', '🍜',
-];
-
-export const CUSTOM_REACTION_COLORS = [
-  { id: 'violet', color: '#7c3aed', gradient: 'linear-gradient(135deg, #a78bfa, #7c3aed)' },
-  { id: 'emerald', color: '#059669', gradient: 'linear-gradient(135deg, #34d399, #059669)' },
-  { id: 'pink', color: '#db2777', gradient: 'linear-gradient(135deg, #f472b6, #db2777)' },
-  { id: 'cyan', color: '#0891b2', gradient: 'linear-gradient(135deg, #22d3ee, #0891b2)' },
-  { id: 'amber', color: '#d97706', gradient: 'linear-gradient(135deg, #fbbf24, #d97706)' },
-  { id: 'crimson', color: '#dc2626', gradient: 'linear-gradient(135deg, #f87171, #dc2626)' },
-];
+export const QUICK_EXTRA_REACTIONS = [
+  { id: 'rx-fire', emoji: '🔥', label: 'Cháy quá', color: '#ea580c' },
+  { id: 'rx-party', emoji: '🎉', label: 'Ăn mừng', color: '#db2777' },
+  { id: 'rx-starstruck', emoji: '🤩', label: 'Đỉnh chóp', color: '#d97706' },
+  { id: 'rx-cool', emoji: '😎', label: 'Quá ngầu', color: '#2563eb' },
+  { id: 'rx-100', emoji: '💯', label: '10 điểm', color: '#dc2626' },
+  { id: 'rx-clap', emoji: '👏', label: 'Tuyệt vời', color: '#d97706' },
+  { id: 'rx-pray', emoji: '🙏', label: 'Cảm ơn', color: '#4f46e5' },
+  { id: 'rx-mindblown', emoji: '🤯', label: 'Choáng luôn', color: '#ea580c' },
+  { id: 'rx-celebrate', emoji: '🥳', label: 'Quẩy lên', color: '#7c3aed' },
+  { id: 'rx-rocket', emoji: '🚀', label: 'Bay cao', color: '#0284c7' },
+  { id: 'rx-coffee', emoji: '☕', label: 'Chill nhé', color: '#92400e' },
+  { id: 'rx-gem', emoji: '💎', label: 'Chất lượng', color: '#0891b2' },
+  { id: 'rx-hearthands', emoji: '🫶', label: 'Yêu thương', color: '#e11d48' },
+  { id: 'rx-crown', emoji: '👑', label: 'Đẳng cấp', color: '#ca8a04' },
+  { id: 'rx-zap', emoji: '⚡', label: 'Siêu tốc', color: '#d97706' },
+  { id: 'rx-rainbow', emoji: '🌈', label: 'Tích cực', color: '#059669' },
+  { id: 'rx-trophy', emoji: '🏆', label: 'Vô địch', color: '#ca8a04' },
+  { id: 'rx-sparkles', emoji: '✨', label: 'Lung linh', color: '#7c3aed' },
+  { id: 'rx-pleading', emoji: '🥹', label: 'Cảm động', color: '#0284c7' },
+  { id: 'rx-salute', emoji: '🫡', label: 'Nể phục', color: '#059669' },
+  { id: 'rx-skull', emoji: '💀', label: 'Hết cứu', color: '#475569' },
+  { id: 'rx-clown', emoji: '🤡', label: 'Hài hước', color: '#e11d48' },
+  { id: 'rx-music', emoji: '🎵', label: 'Phiêu quá', color: '#6366f1' },
+  { id: 'rx-noodle', emoji: '🍜', label: 'Ngon lành', color: '#ea580c' },
+  { id: 'rx-heartfire', emoji: '❤️‍🔥', label: 'Rực cháy', color: '#dc2626' },
+  { id: 'rx-handshake', emoji: '🤝', label: 'Đồng ý', color: '#2563eb' },
+  { id: 'rx-brain', emoji: '🧠', label: 'Thông minh', color: '#db2777' },
+  { id: 'rx-muscle', emoji: '💪', label: 'Cố lên', color: '#d97706' },
+  { id: 'rx-star', emoji: '🌟', label: 'Xuất sắc', color: '#ca8a04' },
+  { id: 'rx-ok', emoji: '👌', label: 'Chuẩn luôn', color: '#059669' },
+].map((r) => ({
+  ...r,
+  softBg: `${r.color}20`,
+  gradient: `linear-gradient(135deg, ${r.color}, ${r.color})`,
+  isCustom: true,
+}));
 
 const LEGACY_ICON_TO_EMOJI = {
   thumbsUp: '👍',
@@ -103,7 +125,11 @@ export function getAllReactions(customReactions = []) {
 
 export function findReactionById(reactionId, customReactions = []) {
   if (!reactionId) return null;
-  return getAllReactions(customReactions).find((r) => r.id === reactionId) || null;
+  return (
+    getAllReactions(customReactions).find((r) => r.id === reactionId) ||
+    QUICK_EXTRA_REACTIONS.find((r) => r.id === reactionId) ||
+    null
+  );
 }
 
 export function getPostReactionSummary(post, customReactions = []) {
@@ -128,9 +154,9 @@ export function getPostReactionSummary(post, customReactions = []) {
         id,
         emoji: '✨',
         label: id,
-        color: '#7c3aed',
-        softBg: 'rgba(124, 58, 237, 0.14)',
-        gradient: 'linear-gradient(135deg, #a78bfa, #7c3aed)',
+        color: '#2563eb',
+        softBg: 'rgba(37, 99, 235, 0.14)',
+        gradient: 'linear-gradient(135deg, #3b82f6, #1d4ed8)',
       };
     return { ...meta, emoji: resolveReactionEmoji(meta), count };
   });

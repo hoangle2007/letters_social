@@ -1,12 +1,10 @@
 import { useState } from 'react';
-import { Check, Plus, X } from 'lucide-react';
+import { Plus, Send, X } from 'lucide-react';
 import {
-  CUSTOM_REACTION_COLORS,
   getAllReactions,
-  REAL_CUSTOM_EMOJIS,
+  QUICK_EXTRA_REACTIONS,
   resolveReactionEmoji,
 } from '../data/reactions';
-import { sanitizeText } from '../data/sanitize';
 
 export function ReactionBadgeCircle({ reaction, size = 22 }) {
   const emoji = resolveReactionEmoji(reaction);
@@ -35,39 +33,38 @@ function ReactionPicker({
   onPinTray,
   onClose,
 }) {
-  const [showCustomForm, setShowCustomForm] = useState(false);
-  const [customEmoji, setCustomEmoji] = useState('🔥');
-  const [customLabel, setCustomLabel] = useState('');
-  const [customColorIdx, setCustomColorIdx] = useState(0);
+  const [showEmojiWall, setShowEmojiWall] = useState(false);
+  const [typedEmoji, setTypedEmoji] = useState('');
 
   const allReactions = getAllReactions(customReactions);
 
-  function handleOpenCustomForm() {
+  function handleOpenEmojiWall() {
     onPinTray?.();
-    setShowCustomForm(true);
+    setShowEmojiWall(true);
   }
 
-  function handleSaveCustom(e) {
-    e.preventDefault();
-    const clean = sanitizeText(customLabel);
-    const chosenEmoji = (customEmoji || '🔥').trim();
-    if (!clean || !chosenEmoji) return;
+  function handleInstantEmojiClick(reactionObj) {
+    onCreateCustomReaction(reactionObj);
+    onSelectReaction(reactionObj);
+    setShowEmojiWall(false);
+    onClose();
+  }
 
-    const palette = CUSTOM_REACTION_COLORS[customColorIdx] || CUSTOM_REACTION_COLORS[0];
-    const newReaction = {
-      id: `custom-${Date.now().toString(36)}`,
-      emoji: chosenEmoji,
-      label: clean.slice(0, 18),
-      color: palette.color,
-      softBg: `${palette.color}22`,
-      gradient: palette.gradient,
+  function handleSubmitTypedEmoji(e) {
+    e.preventDefault();
+    const cleaned = typedEmoji.trim();
+    if (!cleaned) return;
+    const customObj = {
+      id: `custom-${cleaned}`,
+      emoji: cleaned.slice(0, 4),
+      label: cleaned.slice(0, 12),
+      color: '#2563eb',
+      softBg: 'rgba(37, 99, 235, 0.14)',
+      gradient: 'linear-gradient(135deg, #3b82f6, #1d4ed8)',
       isCustom: true,
     };
-    onCreateCustomReaction(newReaction);
-    onSelectReaction(newReaction);
-    setCustomLabel('');
-    setShowCustomForm(false);
-    onClose();
+    handleInstantEmojiClick(customObj);
+    setTypedEmoji('');
   }
 
   return (
@@ -77,7 +74,7 @@ function ReactionPicker({
       aria-label="Chọn cảm xúc"
       onClick={(e) => e.stopPropagation()}
     >
-      {!showCustomForm ? (
+      {!showEmojiWall ? (
         <div className="reaction-tray-row">
           {allReactions.map((reaction) => {
             const isActive = activeReactionId === reaction.id;
@@ -103,96 +100,69 @@ function ReactionPicker({
             );
           })}
 
-          {/* + Custom Real Emoji Reaction */}
+          {/* + More Real Emojis (1-Click Instant Drop) */}
           <button
             type="button"
             className="reaction-option-btn reaction-add-custom"
-            onClick={handleOpenCustomForm}
-            aria-label="Tạo cảm xúc tự chọn"
-            title="Tạo cảm xúc tự chọn"
+            onClick={handleOpenEmojiWall}
+            aria-label="Chọn thêm icon cảm xúc"
+            title="Chọn thêm icon khác"
           >
             <span className="reaction-option-circle custom-plus">
               <Plus size={18} aria-hidden="true" />
             </span>
-            <span className="reaction-tooltip">Tự chọn</span>
+            <span className="reaction-tooltip">Thêm icon</span>
           </button>
         </div>
       ) : (
-        <form className="custom-reaction-form" onSubmit={handleSaveCustom}>
+        <div className="custom-reaction-form">
           <div className="custom-rx-header">
-            <strong>
-              <span style={{ marginRight: '6px' }}>{customEmoji}</span>
-              Tạo cảm xúc tự chọn
-            </strong>
+            <strong>Chọn icon để thả ngay</strong>
             <button
               type="button"
               className="custom-rx-close"
-              onClick={() => setShowCustomForm(false)}
-              aria-label="Quay lại danh sách cảm xúc"
+              onClick={() => setShowEmojiWall(false)}
+              aria-label="Đóng bảng icon"
             >
               <X size={14} aria-hidden="true" />
             </button>
           </div>
 
-          <div className="custom-rx-inputs-row">
-            <input
-              type="text"
-              className="custom-rx-emoji-input"
-              value={customEmoji}
-              onChange={(e) => setCustomEmoji(e.target.value)}
-              maxLength={4}
-              aria-label="Icon cảm xúc"
-              title="Nhập hoặc chọn icon bên dưới"
-            />
+          <div className="custom-rx-emoji-grid">
+            {QUICK_EXTRA_REACTIONS.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                className={`custom-rx-emoji-btn ${activeReactionId === item.id ? 'active' : ''}`}
+                onClick={() => handleInstantEmojiClick(item)}
+                title={item.label}
+                aria-label={`Thả ${item.emoji} ${item.label}`}
+              >
+                {item.emoji}
+              </button>
+            ))}
+          </div>
+
+          <form className="custom-rx-inputs-row" onSubmit={handleSubmitTypedEmoji}>
             <input
               type="text"
               className="custom-rx-input"
-              placeholder="Tên cảm xúc (vd: Đỉnh chóp, 10 điểm...)"
-              value={customLabel}
-              onChange={(e) => setCustomLabel(e.target.value)}
-              maxLength={18}
-              autoFocus
+              placeholder="Hoặc dán emoji bất kỳ rồi Enter..."
+              value={typedEmoji}
+              onChange={(e) => setTypedEmoji(e.target.value)}
+              maxLength={8}
             />
-          </div>
-
-          <div className="custom-rx-emoji-grid">
-            {REAL_CUSTOM_EMOJIS.map((em) => (
-              <button
-                key={em}
-                type="button"
-                className={`custom-rx-emoji-btn ${customEmoji === em ? 'active' : ''}`}
-                onClick={() => setCustomEmoji(em)}
-                aria-label={`Chọn icon ${em}`}
-              >
-                {em}
-              </button>
-            ))}
-          </div>
-
-          <div className="custom-rx-colors">
-            {CUSTOM_REACTION_COLORS.map((c, idx) => (
-              <button
-                key={c.id}
-                type="button"
-                className={`custom-rx-swatch ${customColorIdx === idx ? 'active' : ''}`}
-                style={{ background: c.gradient }}
-                onClick={() => setCustomColorIdx(idx)}
-                aria-label={`Chọn màu ${c.id}`}
-              >
-                {customColorIdx === idx && <Check size={11} color="#ffffff" aria-hidden="true" />}
-              </button>
-            ))}
-          </div>
-
-          <button
-            type="submit"
-            className="btn btn-primary custom-rx-submit"
-            disabled={!customLabel.trim() || !customEmoji.trim()}
-          >
-            <Check size={14} aria-hidden="true" />
-            Thả {customEmoji} {customLabel.trim() || 'cảm xúc này'}
-          </button>
-        </form>
+            <button
+              type="submit"
+              className="fb-comment-send"
+              disabled={!typedEmoji.trim()}
+              aria-label="Thả emoji vừa nhập"
+              style={{ width: '32px', height: '32px', flexShrink: 0 }}
+            >
+              <Send size={13} aria-hidden="true" />
+            </button>
+          </form>
+        </div>
       )}
     </div>
   );

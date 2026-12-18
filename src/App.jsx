@@ -235,7 +235,10 @@ function App() {
   }
 
   function handleCreateCustomReaction(newReaction) {
-    setCustomReactions((prev) => [newReaction, ...prev].slice(0, 8));
+    setCustomReactions((prev) => {
+      const filtered = prev.filter((r) => r.id !== newReaction.id && r.emoji !== newReaction.emoji);
+      return [newReaction, ...filtered].slice(0, 5);
+    });
   }
 
   function handleReact(id, reactionObj) {
