@@ -2827,3 +2827,20 @@ summary:focus-visible {
     animation-duration: 0.01ms !important;
   }
 }
+
+
+/* Xem thêm / Thu gọn nội dung bài viết dài */
+.fb-see-more-btn {
+  background: none;
+  border: none;
+  padding: 2px 0;
+  margin: 2px 0 8px;
+  color: var(--color-primary, #2563eb);
+  font-weight: 600;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+.fb-see-more-btn:hover {
+  text-decoration: underline;
+}

@@ -93,6 +93,8 @@ function PostCard({
   const [toastMsg, setToastMsg] = useState('');
   const [lightboxIndex, setLightboxIndex] = useState(null);
   const [, setTimeTick] = useState(0);
+  const [contentExpanded, setContentExpanded] = useState(false);
+  const isLongContent = (post.content || '').length > 120;
 
   const menuRef = useRef(null);
   const reactionWrapRef = useRef(null);
@@ -509,7 +511,22 @@ function PostCard({
           </div>
         </form>
       ) : (
-        post.content && <p className="post-content fb-content">{post.content}</p>
+        post.content && (
+          <>
+            <p className="post-content fb-content">
+              {isLongContent && !contentExpanded ? `${post.content.slice(0, 120)}...` : post.content}
+            </p>
+            {isLongContent && (
+              <button
+                type="button"
+                className="fb-see-more-btn"
+                onClick={() => setContentExpanded((v) => !v)}
+              >
+                {contentExpanded ? 'Thu gọn' : 'Xem thêm'}
+              </button>
+            )}
+          </>
+        )
       )}
 
       {/* Facebook-style Multi-Image & Multi-Video Collage Grid */}

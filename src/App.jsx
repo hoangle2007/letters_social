@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Bookmark,
+  Heart,
   Eye,
   EyeOff,
   PlusCircle,
@@ -66,7 +67,13 @@ function App() {
     const q = searchQuery.trim().toLowerCase();
     return unhiddenPosts.filter((post) => {
       if (activeFilter === 'saved' && !post.saved) return false;
-      if (activeFilter !== 'all' && activeFilter !== 'saved' && post.topic !== activeFilter) {
+      if (activeFilter === 'liked' && !post.liked) return false;
+      if (
+        activeFilter !== 'all' &&
+        activeFilter !== 'saved' &&
+        activeFilter !== 'liked' &&
+        post.topic !== activeFilter
+      ) {
         return false;
       }
       if (!q) return true;
@@ -77,6 +84,11 @@ function App() {
       );
     });
   }, [unhiddenPosts, activeFilter, searchQuery]);
+
+  const likedCount = useMemo(
+    () => unhiddenPosts.filter((post) => post.liked).length,
+    [unhiddenPosts],
+  );
 
   const sharingPost = useMemo(
     () => posts.find((post) => post.id === sharingPostId) || null,
@@ -560,6 +572,17 @@ function App() {
               >
                 <Bookmark size={12} aria-hidden="true" />
                 Đã lưu ({savedCount})
+              </button>
+
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeFilter === 'liked'}
+                className={`filter-pill ${activeFilter === 'liked' ? 'active' : ''}`}
+                onClick={() => setActiveFilter('liked')}
+              >
+                <Heart size={12} aria-hidden="true" />
+                Đã thích ({likedCount})
               </button>
 
               {TOPICS.map((topic) => (

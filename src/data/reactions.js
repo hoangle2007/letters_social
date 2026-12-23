@@ -4,7 +4,7 @@ export const DEFAULT_REACTIONS = [
     emoji: '👍',
     label: 'Thích',
     color: '#2563eb',
-    softBg: 'rgba(37, 99, 235, 0.12)',
+    softBg: 'rgba(11, 75, 212, 1)',
     gradient: 'linear-gradient(135deg, #3b82f6, #1d4ed8)',
   },
   {
