@@ -1,4 +1,3 @@
-import { useEffect } from 'react';
 import { FilterX } from 'lucide-react';
 import PostCard from './PostCard';
 
@@ -25,13 +24,6 @@ function NewsFeed({
   onHidePost,
   onDelete,
 }) {
-  console.log('Render NewsFeed');
-
-  useEffect(() => {
-    console.log('NewsFeed: effect setup');
-    return () => console.log('NewsFeed: effect cleanup');
-  }, []);
-
   return (
     <section className="feed" aria-label="Danh sách bài viết">
       <div className="feed-header">

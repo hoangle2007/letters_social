@@ -102,8 +102,6 @@ function PostCard({
   const toastTimerRef = useRef(null);
   const trayHoverTimerRef = useRef(null);
 
-  console.log('Render PostCard:', post.id);
-
   useEffect(() => {
     setNameDraft(currentUser);
   }, [currentUser]);

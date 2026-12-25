@@ -17,6 +17,7 @@ import ShareModal from './components/ShareModal';
 import ProfileAvatarModal from './components/ProfileAvatarModal';
 import { extraSamplePosts, initialPosts } from './data/posts';
 import { revokeMediaUrls } from './data/mediaUtils';
+import { getPosts, sendPost } from './services/postService';
 import { TOPICS } from './data/sanitize';
 import {
   clearStoredSocialData,
@@ -48,10 +49,19 @@ function App() {
   const [searchQuery, setSearchQuery] = useState('');
   const [activeFilter, setActiveFilter] = useState('all');
   const [deletedBackup, setDeletedBackup] = useState(null);
+  const [apiLoading, setApiLoading] = useState(true);
+  const [apiRefreshing, setApiRefreshing] = useState(false);
+  const [apiError, setApiError] = useState('');
+  const [sendError, setSendError] = useState('');
 
   const undoTimerRef = useRef(null);
+  const apiAbortRef = useRef(null);
 
-  console.log('Render App');
+  const apiPostCount = useMemo(
+    () => posts.filter((post) => String(post.id).startsWith('api-')).length,
+    [posts],
+  );
+  const localPostCount = posts.length - apiPostCount;
 
   const unhiddenPosts = useMemo(
     () => posts.filter((post) => !hiddenIds.includes(post.id)),
@@ -127,6 +137,42 @@ function App() {
     document.title = 'Letters Social';
   }, []);
 
+  async function loadApiPosts({ refresh = false } = {}) {
+    apiAbortRef.current?.abort();
+    const controller = new AbortController();
+    apiAbortRef.current = controller;
+    if (refresh) setApiRefreshing(true);
+    else setApiLoading(true);
+    setApiError('');
+    try {
+      const apiPosts = await getPosts(controller.signal);
+      setPosts((prev) => {
+        const apiIds = new Set(apiPosts.map((post) => post.id));
+        const withoutLoadedApi = prev.filter(
+          (post) => !String(post.id).startsWith('api-') || apiIds.has(post.id),
+        );
+        const existingIds = new Set(withoutLoadedApi.map((post) => post.id));
+        return [
+          ...withoutLoadedApi,
+          ...apiPosts.filter((post) => !existingIds.has(post.id)),
+        ];
+      });
+    } catch (error) {
+      if (error?.name !== 'AbortError') {
+        setApiError(error?.message || 'Không tải được bài viết');
+      }
+    } finally {
+      if (apiAbortRef.current === controller) apiAbortRef.current = null;
+      if (refresh) setApiRefreshing(false);
+      else setApiLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    loadApiPosts();
+    return () => apiAbortRef.current?.abort();
+  }, []);
+
   useEffect(() => {
     return () => {
       if (undoTimerRef.current) clearTimeout(undoTimerRef.current);
@@ -172,7 +218,15 @@ function App() {
     return () => window.removeEventListener('storage', handleStorageSync);
   }, []);
 
-  function handleAddPost(newPostData) {
+  async function handleAddPost(newPostData) {
+    setSendError('');
+    try {
+      await sendPost(newPostData);
+    } catch (error) {
+      const message = error?.message || 'Gửi bài viết thất bại';
+      setSendError(message);
+      throw error;
+    }
     const now = new Date();
     const formattedTime = now.toLocaleTimeString('vi-VN', {
       hour: '2-digit',
@@ -460,10 +514,33 @@ function App() {
       <main className="page">
         <CreatePostForm
           onAddPost={handleAddPost}
+          submitError={sendError}
           currentUser={currentUser}
           currentAvatar={currentAvatar}
           onOpenProfile={() => setShowProfileModal(true)}
         />
+
+        <div className="api-status-panel" aria-live="polite">
+          <div className="api-status-copy">
+            <strong>Dữ liệu bảng tin</strong>
+            <span>Bài mẫu/local: {localPostCount} · API: {apiPostCount}</span>
+            {apiLoading && <span role="status">Đang tải bài viết từ API...</span>}
+            {!apiLoading && apiError && (
+              <span className="api-status-error" role="alert">
+                {apiError} · Đang dùng dữ liệu mẫu.
+              </span>
+            )}
+          </div>
+          <button
+            type="button"
+            className="btn btn-secondary api-reload-btn"
+            onClick={() => loadApiPosts({ refresh: true })}
+            disabled={apiLoading || apiRefreshing}
+          >
+            <RotateCcw size={14} aria-hidden="true" />
+            {apiRefreshing ? 'Đang tải...' : 'Tải lại API'}
+          </button>
+        </div>
 
         <div className="control-bar">
           <div className="control-group">

@@ -28,6 +28,7 @@ const FEELINGS = [
 
 function CreatePostForm({
   onAddPost,
+  submitError = '',
   currentUser = 'Lê Hải Hoàng',
   currentAvatar = '',
   onOpenProfile,
@@ -45,6 +46,7 @@ function CreatePostForm({
   const [mediaNotice, setMediaNotice] = useState('');
   const [strictDisable, setStrictDisable] = useState(false);
   const [successMsg, setSuccessMsg] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const imageInputRef = useRef(null);
   const videoInputRef = useRef(null);
@@ -153,8 +155,9 @@ function CreatePostForm({
     return nextErrors;
   }
 
-  function handleSubmit(e) {
+  async function handleSubmit(e) {
     e.preventDefault();
+    if (isSubmitting) return;
 
     // Bước 1: Khử trùng dữ liệu trước khi kiểm tra
     const cleanAuthor = sanitizeText(author);
@@ -169,33 +172,42 @@ function CreatePostForm({
 
     const resolvedFeeling =
       feeling === '__custom__' ? sanitizeText(customFeeling) : feeling;
-
-    // Bước 3: Truyền dữ liệu hợp lệ (kèm media, feeling & avatar) lên App
-    onAddPost({
+    const payload = {
       author: cleanAuthor,
       authorAvatar: currentAvatar,
       topic,
       feeling: resolvedFeeling,
       content: cleanContent,
       media: mediaItems,
-    });
+    };
 
-    // Bước 4: Reset form và đóng popup composer
-    setTopic('React');
-    setFeeling('');
-    setCustomFeeling('');
-    setContent('');
-    setMediaItems([]);
-    setMediaNotice('');
+    setIsSubmitting(true);
     setErrors({});
-    setIsOpen(false);
-    setSuccessMsg('Đã đăng bài viết mới lên đầu bảng tin!');
-    if (successTimerRef.current) clearTimeout(successTimerRef.current);
-    successTimerRef.current = setTimeout(() => setSuccessMsg(''), 2800);
+    try {
+      await onAddPost(payload);
+      setTopic('React');
+      setFeeling('');
+      setCustomFeeling('');
+      setContent('');
+      setMediaItems([]);
+      setMediaNotice('');
+      setIsOpen(false);
+      setSuccessMsg('Đã đăng bài viết mới lên đầu bảng tin!');
+      if (successTimerRef.current) clearTimeout(successTimerRef.current);
+      successTimerRef.current = setTimeout(() => setSuccessMsg(''), 2800);
+    } catch (error) {
+      setErrors((prev) => ({
+        ...prev,
+        submit: submitError || error?.message || 'Gửi bài viết thất bại',
+      }));
+    } finally {
+      setIsSubmitting(false);
+    }
   }
 
   const isOverLimit = content.length > MAX_CONTENT_LENGTH;
   const isSubmitDisabled =
+    isSubmitting ||
     isProcessingMedia ||
     (strictDisable &&
       (!author.trim() || (!content.trim() && mediaItems.length === 0) || isOverLimit));
@@ -426,6 +438,12 @@ function CreatePostForm({
                 </div>
               </div>
 
+              {errors.submit && (
+                <div className="error-text submit-error" role="alert">
+                  {errors.submit}
+                </div>
+              )}
+
               {/* Text Post Area */}
               <div className="form-group">
                 <div className="label-row">
@@ -581,7 +599,7 @@ function CreatePostForm({
                   disabled={isSubmitDisabled}
                 >
                   <Send size={16} aria-hidden="true" />
-                  {isProcessingMedia ? 'Đang tải media...' : 'Đăng bài'}
+                  {isSubmitting ? 'Đang gửi...' : isProcessingMedia ? 'Đang tải media...' : 'Đăng bài'}
                 </button>
               </div>
             </form>
