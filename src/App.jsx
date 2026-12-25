@@ -8,6 +8,10 @@ import {
   RotateCcw,
   Search,
   X,
+  Activity,
+  Trash2,
+  Wifi,
+  WifiOff,
 } from 'lucide-react';
 import Header from './components/Header';
 import CreatePostForm from './components/CreatePostForm';
@@ -18,6 +22,11 @@ import ProfileAvatarModal from './components/ProfileAvatarModal';
 import { extraSamplePosts, initialPosts } from './data/posts';
 import { revokeMediaUrls } from './data/mediaUtils';
 import { getPosts, sendPost } from './services/postService';
+import {
+  createApiLogEntry,
+  finishApiLogEntry,
+  formatApiLogTime,
+} from './services/apiLog';
 import { TOPICS } from './data/sanitize';
 import {
   clearStoredSocialData,
@@ -49,13 +58,28 @@ function App() {
   const [searchQuery, setSearchQuery] = useState('');
   const [activeFilter, setActiveFilter] = useState('all');
   const [deletedBackup, setDeletedBackup] = useState(null);
+  const [apiEnabled, setApiEnabled] = useState(true);
   const [apiLoading, setApiLoading] = useState(true);
   const [apiRefreshing, setApiRefreshing] = useState(false);
   const [apiError, setApiError] = useState('');
   const [sendError, setSendError] = useState('');
+  const [apiLogs, setApiLogs] = useState([]);
+  const [showApiLogs, setShowApiLogs] = useState(false);
 
   const undoTimerRef = useRef(null);
   const apiAbortRef = useRef(null);
+
+  function startApiLog(method, label) {
+    const entry = createApiLogEntry({ method, label });
+    setApiLogs((prev) => [entry, ...prev].slice(0, 50));
+    return entry;
+  }
+
+  function finishApiLog(entry, result) {
+    setApiLogs((prev) =>
+      prev.map((item) => (item.id === entry.id ? finishApiLogEntry(item, result) : item)),
+    );
+  }
 
   const apiPostCount = useMemo(
     () => posts.filter((post) => String(post.id).startsWith('api-')).length,
@@ -138,9 +162,15 @@ function App() {
   }, []);
 
   async function loadApiPosts({ refresh = false } = {}) {
+    if (!apiEnabled) {
+      const entry = startApiLog('GET', 'Tải bài viết từ API');
+      finishApiLog(entry, { status: 'disabled', message: 'API đang tắt' });
+      return;
+    }
     apiAbortRef.current?.abort();
     const controller = new AbortController();
     apiAbortRef.current = controller;
+    const logEntry = startApiLog('GET', refresh ? 'Tải lại bài viết từ API' : 'Tải bài viết từ API');
     if (refresh) setApiRefreshing(true);
     else setApiLoading(true);
     setApiError('');
@@ -157,9 +187,14 @@ function App() {
           ...apiPosts.filter((post) => !existingIds.has(post.id)),
         ];
       });
+      finishApiLog(logEntry, { status: 'success', message: `${apiPosts.length} bài viết` });
     } catch (error) {
-      if (error?.name !== 'AbortError') {
-        setApiError(error?.message || 'Không tải được bài viết');
+      if (error?.name === 'AbortError') {
+        finishApiLog(logEntry, { status: 'cancelled', message: 'Yêu cầu đã bị hủy' });
+      } else {
+        const message = error?.message || 'Không tải được bài viết';
+        setApiError(message);
+        finishApiLog(logEntry, { status: 'error', message });
       }
     } finally {
       if (apiAbortRef.current === controller) apiAbortRef.current = null;
@@ -169,9 +204,17 @@ function App() {
   }
 
   useEffect(() => {
-    loadApiPosts();
+    if (apiEnabled) {
+      loadApiPosts();
+    } else {
+      apiAbortRef.current?.abort();
+      setApiLoading(false);
+      setApiRefreshing(false);
+      setApiError('');
+      setPosts((prev) => prev.filter((post) => !String(post.id).startsWith('api-')));
+    }
     return () => apiAbortRef.current?.abort();
-  }, []);
+  }, [apiEnabled]);
 
   useEffect(() => {
     return () => {
@@ -220,12 +263,19 @@ function App() {
 
   async function handleAddPost(newPostData) {
     setSendError('');
-    try {
-      await sendPost(newPostData);
-    } catch (error) {
-      const message = error?.message || 'Gửi bài viết thất bại';
-      setSendError(message);
-      throw error;
+    const logEntry = startApiLog('POST', 'Gửi bài viết');
+    if (!apiEnabled) {
+      finishApiLog(logEntry, { status: 'disabled', message: 'API đang tắt · chỉ lưu cục bộ' });
+    } else {
+      try {
+        await sendPost(newPostData);
+        finishApiLog(logEntry, { status: 'success', message: 'Đã gửi thành công (JSONPlaceholder mô phỏng)' });
+      } catch (error) {
+        const message = error?.message || 'Gửi bài viết thất bại';
+        setSendError(message);
+        finishApiLog(logEntry, { status: 'error', message });
+        throw error;
+      }
     }
     const now = new Date();
     const formattedTime = now.toLocaleTimeString('vi-VN', {
@@ -524,6 +574,9 @@ function App() {
           <div className="api-status-copy">
             <strong>Dữ liệu bảng tin</strong>
             <span>Bài mẫu/local: {localPostCount} · API: {apiPostCount}</span>
+            <span className={apiEnabled ? 'api-enabled-label' : 'api-disabled-label'}>
+              {apiEnabled ? 'API đang bật' : 'API đang tắt · chỉ dùng dữ liệu local'}
+            </span>
             {apiLoading && <span role="status">Đang tải bài viết từ API...</span>}
             {!apiLoading && apiError && (
               <span className="api-status-error" role="alert">
@@ -531,15 +584,34 @@ function App() {
               </span>
             )}
           </div>
-          <button
-            type="button"
-            className="btn btn-secondary api-reload-btn"
-            onClick={() => loadApiPosts({ refresh: true })}
-            disabled={apiLoading || apiRefreshing}
-          >
-            <RotateCcw size={14} aria-hidden="true" />
-            {apiRefreshing ? 'Đang tải...' : 'Tải lại API'}
-          </button>
+          <div className="api-status-actions">
+            <button
+              type="button"
+              className="btn btn-secondary"
+              onClick={() => setApiEnabled((prev) => !prev)}
+              aria-pressed={apiEnabled}
+            >
+              {apiEnabled ? <Wifi size={14} aria-hidden="true" /> : <WifiOff size={14} aria-hidden="true" />}
+              {apiEnabled ? 'Tắt API' : 'Bật API'}
+            </button>
+            <button
+              type="button"
+              className="btn btn-secondary api-reload-btn"
+              onClick={() => loadApiPosts({ refresh: true })}
+              disabled={!apiEnabled || apiLoading || apiRefreshing}
+            >
+              <RotateCcw size={14} aria-hidden="true" />
+              {apiRefreshing ? 'Đang tải...' : 'Tải lại API'}
+            </button>
+            <button
+              type="button"
+              className="btn btn-secondary"
+              onClick={() => setShowApiLogs(true)}
+            >
+              <Activity size={14} aria-hidden="true" />
+              Xem log API ({apiLogs.length})
+            </button>
+          </div>
         </div>
 
         <div className="control-bar">
@@ -732,6 +804,47 @@ function App() {
           onClose={() => setSharingPostId(null)}
           onConfirmShare={handleConfirmShare}
         />
+      )}
+
+      {showApiLogs && (
+        <div className="share-backdrop" role="presentation" onMouseDown={(event) => {
+          if (event.target === event.currentTarget) setShowApiLogs(false);
+        }}>
+          <section className="share-modal-card api-log-modal" role="dialog" aria-modal="true" aria-labelledby="api-log-title">
+            <div className="share-modal-header">
+              <div>
+                <h2 id="api-log-title">Luồng log API</h2>
+                <p>{apiEnabled ? 'API đang bật' : 'API đang tắt'} · {apiLogs.length} sự kiện gần nhất</p>
+              </div>
+              <button type="button" className="share-close-btn" onClick={() => setShowApiLogs(false)} aria-label="Đóng log API">
+                <X size={18} aria-hidden="true" />
+              </button>
+            </div>
+            <div className="api-log-toolbar">
+              <span>Giữ tối đa 50 log mới nhất</span>
+              <button type="button" className="btn btn-secondary" onClick={() => setApiLogs([])} disabled={apiLogs.length === 0}>
+                <Trash2 size={14} aria-hidden="true" /> Xóa log
+              </button>
+            </div>
+            {apiLogs.length === 0 ? (
+              <p className="api-log-empty">Chưa có hoạt động API nào.</p>
+            ) : (
+              <div className="api-log-list">
+                {apiLogs.map((log) => (
+                  <article className="api-log-entry" key={log.id}>
+                    <div className="api-log-entry-head">
+                      <strong>{log.method}</strong>
+                      <span className={`api-log-status ${log.status}`}>{log.status}</span>
+                    </div>
+                    <span>{log.label}</span>
+                    <small>{formatApiLogTime(log.startedAt)} · {log.durationMs == null ? 'đang xử lý' : `${log.durationMs}ms`}</small>
+                    {log.message && <p>{log.message}</p>}
+                  </article>
+                ))}
+              </div>
+            )}
+          </section>
+        </div>
       )}
 
       {showProfileModal && (

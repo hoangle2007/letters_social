@@ -2852,3 +2852,25 @@ summary:focus-visible {
 .fb-see-more-btn:hover {
   text-decoration: underline;
 }
+
+/* API controls and request log */
+.api-status-panel { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin: 12px 0; padding: 14px 16px; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-md); box-shadow: var(--shadow-sm); }
+.api-status-copy, .api-status-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.api-status-copy { flex: 1; flex-direction: column; align-items: flex-start; font-size: .82rem; color: var(--color-muted-fg); }
+.api-status-copy strong { color: var(--color-fg); font-size: .95rem; }
+.api-enabled-label { color: var(--color-accent); font-weight: 700; }
+.api-disabled-label { color: var(--color-heart); font-weight: 700; }
+.api-log-modal { max-width: 620px; }
+.api-log-toolbar { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin: 14px 0; color: var(--color-muted-fg); font-size: .82rem; }
+.api-log-list { display: grid; gap: 10px; max-height: 55vh; overflow-y: auto; padding-right: 4px; }
+.api-log-entry { padding: 12px; border: 1px solid var(--color-border); border-radius: 12px; background: var(--color-surface-subtle); }
+.api-log-entry-head { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
+.api-log-entry small { display: block; color: var(--color-muted-fg); margin-top: 4px; }
+.api-log-entry p { margin: 5px 0 0; font-size: .82rem; color: var(--color-muted-fg); }
+.api-log-status { padding: 2px 8px; border-radius: 999px; font-size: .72rem; font-weight: 700; text-transform: uppercase; }
+.api-log-status.pending { color: #92400e; background: #fef3c7; }
+.api-log-status.success { color: #166534; background: #dcfce7; }
+.api-log-status.error { color: #991b1b; background: #fee2e2; }
+.api-log-status.cancelled, .api-log-status.disabled { color: #475569; background: #e2e8f0; }
+.api-log-empty { padding: 28px 12px; text-align: center; color: var(--color-muted-fg); }
+@media (max-width: 640px) { .api-status-panel, .api-log-toolbar { align-items: stretch; flex-direction: column; } .api-status-actions { width: 100%; } .api-status-actions .btn { flex: 1; justify-content: center; } }
