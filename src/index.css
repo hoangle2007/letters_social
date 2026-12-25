@@ -35,15 +35,15 @@
   --color-accent-soft: rgba(16, 185, 129, 0.14);
   --color-heart: #fb7185;
   --color-heart-soft: rgba(251, 113, 133, 0.14);
-  --color-bg: #0b1120;
-  --color-surface: #111827;
-  --color-surface-subtle: #1e293b;
+  --color-bg: #111827;
+  --color-surface: #1a2638;
+  --color-surface-subtle: #24344b;
   --color-fg: #f8fafc;
-  --color-muted-fg: #94a3b8;
-  --color-border: #1e293b;
+  --color-muted-fg: #b4c1d4;
+  --color-border: #3a4d68;
   --color-ring: rgba(96, 165, 250, 0.45);
-  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.35);
-  --shadow-md: 0 14px 32px -8px rgba(0, 0, 0, 0.5);
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.25);
+  --shadow-md: 0 14px 32px -8px rgba(0, 0, 0, 0.38);
 }
 
 *,
