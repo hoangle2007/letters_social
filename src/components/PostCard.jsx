@@ -360,6 +360,7 @@ function PostCard({
                 </span>
               )}
               {post.topic && <span className="topic-badge">{post.topic}</span>}
+              {post.location && <span className="location-pill">Có vị trí đính kèm</span>}
               {post.saved && (
                 <span className="saved-pill">
                   <Bookmark size={11} fill="currentColor" aria-hidden="true" />

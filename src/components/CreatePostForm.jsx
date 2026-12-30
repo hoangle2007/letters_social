@@ -32,6 +32,7 @@ function CreatePostForm({
   currentUser = 'Lê Hải Hoàng',
   currentAvatar = '',
   onOpenProfile,
+  selectedLocation = null,
 }) {
   const [isOpen, setIsOpen] = useState(false);
   const [author, setAuthor] = useState(currentUser);
@@ -179,6 +180,7 @@ function CreatePostForm({
       feeling: resolvedFeeling,
       content: cleanContent,
       media: mediaItems,
+      location: selectedLocation || null,
     };
 
     setIsSubmitting(true);

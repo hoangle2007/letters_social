@@ -12,6 +12,7 @@ import {
   Trash2,
   Wifi,
   WifiOff,
+  MapPinned,
 } from 'lucide-react';
 import Header from './components/Header';
 import CreatePostForm from './components/CreatePostForm';
@@ -19,6 +20,8 @@ import NewsFeed from './components/NewsFeed';
 import Footer from './components/Footer';
 import ShareModal from './components/ShareModal';
 import ProfileAvatarModal from './components/ProfileAvatarModal';
+import MapView from './components/MapView';
+import { formatLocation } from './services/mapLocation';
 import { extraSamplePosts, initialPosts } from './data/posts';
 import { revokeMediaUrls } from './data/mediaUtils';
 import { getPosts, sendPost } from './services/postService';
@@ -65,6 +68,8 @@ function App() {
   const [sendError, setSendError] = useState('');
   const [apiLogs, setApiLogs] = useState([]);
   const [showApiLogs, setShowApiLogs] = useState(false);
+  const [showMap, setShowMap] = useState(false);
+  const [selectedLocation, setSelectedLocation] = useState(null);
 
   const undoTimerRef = useRef(null);
   const apiAbortRef = useRef(null);
@@ -263,12 +268,13 @@ function App() {
 
   async function handleAddPost(newPostData) {
     setSendError('');
+    const { location, ...apiPayload } = newPostData;
     const logEntry = startApiLog('POST', 'Gửi bài viết');
     if (!apiEnabled) {
       finishApiLog(logEntry, { status: 'disabled', message: 'API đang tắt · chỉ lưu cục bộ' });
     } else {
       try {
-        await sendPost(newPostData);
+        await sendPost(apiPayload);
         finishApiLog(logEntry, { status: 'success', message: 'Đã gửi thành công (JSONPlaceholder mô phỏng)' });
       } catch (error) {
         const message = error?.message || 'Gửi bài viết thất bại';
@@ -297,6 +303,7 @@ function App() {
       saved: false,
       edited: false,
       comments: [],
+      location: location || null,
     };
     setPosts((prev) => [newPost, ...prev]);
     if (newPostData.author) {
@@ -568,6 +575,7 @@ function App() {
           currentUser={currentUser}
           currentAvatar={currentAvatar}
           onOpenProfile={() => setShowProfileModal(true)}
+          selectedLocation={selectedLocation}
         />
 
         <div className="api-status-panel" aria-live="polite">
@@ -675,6 +683,23 @@ function App() {
             Đặt lại dữ liệu
           </button>
         </div>
+
+        <div className="map-toggle-row">
+          <button type="button" className="btn btn-secondary" onClick={() => setShowMap((prev) => !prev)} aria-expanded={showMap} aria-controls="community-map-panel">
+            <MapPinned size={15} aria-hidden="true" />
+            {showMap ? 'Ẩn bản đồ' : 'Hiện bản đồ'}
+          </button>
+        </div>
+
+        {showMap && (
+          <section id="community-map-panel" className="map-panel" aria-labelledby="map-panel-title">
+            <div className="map-panel-header">
+              <div><h2 id="map-panel-title">Bản đồ cộng đồng</h2><p>Chọn vị trí để đính kèm vào bài viết mới.</p></div>
+              <p className="map-panel-status" aria-live="polite">{formatLocation(selectedLocation)}</p>
+            </div>
+            <MapView onLocationChange={setSelectedLocation} />
+          </section>
+        )}
 
         {/* Search & Topic / Saved Filter Toolbar */}
         {showFeed && (
