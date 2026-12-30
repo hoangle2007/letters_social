@@ -1,4 +1,4 @@
-import { BookOpen, Camera, Moon, Sun } from 'lucide-react';
+import { Camera, Moon, Sun } from 'lucide-react';
 import Avatar from './Avatar';
 
 function Header({
@@ -14,8 +14,14 @@ function Header({
     <header className="header">
       <div className="header-inner">
         <div className="header-brand">
-          <div className="header-logo" aria-hidden="true">
-            <BookOpen size={22} />
+          <div className="header-logo">
+            <img
+              src={`${import.meta.env.BASE_URL}logo.svg`}
+              alt="Logo Letters Social"
+              width={44}
+              height={44}
+              className="header-logo-img"
+            />
           </div>
           <div>
             <h1>Letters Social Mini 2.0</h1>

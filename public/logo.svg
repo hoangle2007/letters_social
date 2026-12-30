@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Letters Social Logo">
+  <defs>
+    <linearGradient id="fbBlue" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1877F2" />
+      <stop offset="58%" stop-color="#1258DC" />
+      <stop offset="100%" stop-color="#3B4FE4" />
+    </linearGradient>
+    <linearGradient id="shine" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.22" />
+      <stop offset="50%" stop-color="#FFFFFF" stop-opacity="0" />
+    </linearGradient>
+  </defs>
+
+  <!-- Facebook-style rounded-square badge -->
+  <rect x="0" y="0" width="512" height="512" rx="124" ry="124" fill="url(#fbBlue)" />
+  <rect x="0" y="0" width="512" height="512" rx="124" ry="124" fill="url(#shine)" />
+
+  <!-- Bold FB-anchored stylized "L" (anchored flush near bottom edge like the classic "f") -->
+  <path
+    d="M124 128 C124 108 140 92 160 92 H194 C214 92 230 108 230 128 V338 H372 C392 338 408 354 408 374 V408 C408 428 392 444 372 444 H160 C140 444 124 428 124 408 Z"
+    fill="#FFFFFF"
+  />
+
+  <!-- Crisp folded-envelope "letter" mark tucked cleanly into the upper-right pocket -->
+  <g transform="translate(264, 144)">
+    <rect x="0" y="0" width="144" height="114" rx="22" ry="22" fill="#FFFFFF" />
+    <path
+      d="M14 22 L72 70 L130 22"
+      fill="none"
+      stroke="#145CE0"
+      stroke-width="15"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+    />
+    <path
+      d="M18 96 L52 62 M126 96 L92 62"
+      fill="none"
+      stroke="#145CE0"
+      stroke-width="10"
+      stroke-linecap="round"
+      opacity="0.72"
+    />
+  </g>
+</svg>
