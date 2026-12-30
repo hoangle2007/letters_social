@@ -11,6 +11,7 @@ import {
   Globe,
   Heart,
   Link2,
+  MapPin,
   Maximize2,
   MessageCircle,
   MoreHorizontal,
@@ -25,6 +26,7 @@ import {
 } from 'lucide-react';
 import { formatCommentTime } from '../data/storage';
 import { MAX_CONTENT_LENGTH, sanitizeText } from '../data/sanitize';
+import { formatLocation } from '../services/mapLocation';
 import {
   DEFAULT_REACTIONS,
   getPostReactionSummary,
@@ -360,7 +362,24 @@ function PostCard({
                 </span>
               )}
               {post.topic && <span className="topic-badge">{post.topic}</span>}
-              {post.location && <span className="location-pill">Có vị trí đính kèm</span>}
+              {post.location &&
+                (Number.isFinite(post.location?.lng) && Number.isFinite(post.location?.lat) ? (
+                  <a
+                    className="location-pill"
+                    href={`https://www.openstreetmap.org/?mlat=${post.location.lat}&mlon=${post.location.lng}#map=16/${post.location.lat}/${post.location.lng}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    title="Xem vị trí trên OpenStreetMap"
+                  >
+                    <MapPin size={11} aria-hidden="true" />
+                    {formatLocation(post.location)}
+                  </a>
+                ) : (
+                  <span className="location-pill">
+                    <MapPin size={11} aria-hidden="true" />
+                    {formatLocation(post.location)}
+                  </span>
+                ))}
               {post.saved && (
                 <span className="saved-pill">
                   <Bookmark size={11} fill="currentColor" aria-hidden="true" />

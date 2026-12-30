@@ -3,6 +3,7 @@ import {
   Film,
   Globe,
   ImagePlus,
+  MapPin,
   PenSquare,
   Send,
   Smile,
@@ -13,6 +14,7 @@ import {
 } from 'lucide-react';
 import { processSelectedMediaFiles, revokeMediaUrls } from '../data/mediaUtils';
 import { MAX_CONTENT_LENGTH, sanitizeText, TOPICS } from '../data/sanitize';
+import { formatLocation } from '../services/mapLocation';
 import Avatar from './Avatar';
 
 const FEELINGS = [
@@ -33,6 +35,8 @@ function CreatePostForm({
   currentAvatar = '',
   onOpenProfile,
   selectedLocation = null,
+  onClearAttachedLocation,
+  onOpenMapPicker,
 }) {
   const [isOpen, setIsOpen] = useState(false);
   const [author, setAuthor] = useState(currentUser);
@@ -384,6 +388,14 @@ function CreatePostForm({
                         </span>
                       </>
                     )}
+                    {selectedLocation && (
+                      <>
+                        <span aria-hidden="true">&middot;</span>
+                        <span>
+                          tại <strong>{formatLocation(selectedLocation)}</strong>
+                        </span>
+                      </>
+                    )}
                   </div>
                   {errors.author && (
                     <small className="error-text" role="alert">
@@ -557,6 +569,38 @@ function CreatePostForm({
                   <small className="error-text" style={{ display: 'block', marginTop: '6px' }} role="alert">
                     {mediaNotice}
                   </small>
+                )}
+              </div>
+
+              {/* Location attachment row (FB "Check in" style) */}
+              <div className="composer-location-row">
+                {selectedLocation ? (
+                  <>
+                    <span className="composer-location-chip">
+                      <MapPin size={13} aria-hidden="true" />
+                      {formatLocation(selectedLocation)}
+                    </span>
+                    <button
+                      type="button"
+                      className="composer-location-remove"
+                      onClick={() => onClearAttachedLocation?.()}
+                    >
+                      <X size={12} aria-hidden="true" />
+                      Gỡ vị trí
+                    </button>
+                  </>
+                ) : (
+                  <button
+                    type="button"
+                    className="composer-location-open"
+                    onClick={() => {
+                      setIsOpen(false);
+                      onOpenMapPicker?.();
+                    }}
+                  >
+                    <MapPin size={14} aria-hidden="true" />
+                    Chọn vị trí trên bản đồ
+                  </button>
                 )}
               </div>
 

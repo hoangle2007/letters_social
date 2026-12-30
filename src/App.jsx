@@ -307,6 +307,7 @@ function App() {
       location: location || null,
     };
     setPosts((prev) => [newPost, ...prev]);
+    setAttachedLocation(null);
     if (newPostData.author) {
       setCurrentUser(newPostData.author);
     }
@@ -577,6 +578,13 @@ function App() {
           currentAvatar={currentAvatar}
           onOpenProfile={() => setShowProfileModal(true)}
           selectedLocation={attachedLocation}
+          onClearAttachedLocation={() => setAttachedLocation(null)}
+          onOpenMapPicker={() => {
+            setShowMap(true);
+            setTimeout(() => {
+              document.getElementById('community-map-panel')?.scrollIntoView({ behavior: 'smooth' });
+            }, 80);
+          }}
         />
 
         <div className="api-status-panel" aria-live="polite">
