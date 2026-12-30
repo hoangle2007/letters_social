@@ -16,6 +16,7 @@ import { processSelectedMediaFiles, revokeMediaUrls } from '../data/mediaUtils';
 import { MAX_CONTENT_LENGTH, sanitizeText, TOPICS } from '../data/sanitize';
 import { formatLocation } from '../services/mapLocation';
 import Avatar from './Avatar';
+import MapView from './MapView';
 
 const FEELINGS = [
   { id: '', label: 'Không chọn' },
@@ -35,10 +36,12 @@ function CreatePostForm({
   currentAvatar = '',
   onOpenProfile,
   selectedLocation = null,
+  onAttachLocation,
   onClearAttachedLocation,
-  onOpenMapPicker,
 }) {
   const [isOpen, setIsOpen] = useState(false);
+  const [showLocationPicker, setShowLocationPicker] = useState(false);
+  const [draftLocation, setDraftLocation] = useState(selectedLocation);
   const [author, setAuthor] = useState(currentUser);
   const [topic, setTopic] = useState('React');
   const [feeling, setFeeling] = useState('');
@@ -75,18 +78,45 @@ function CreatePostForm({
     document.body.style.overflow = 'hidden';
 
     function handleKeyDown(e) {
-      if (e.key === 'Escape') setIsOpen(false);
+      if (e.key === 'Escape') {
+        if (showLocationPicker) {
+          setShowLocationPicker(false);
+        } else {
+          setIsOpen(false);
+        }
+      }
     }
     window.addEventListener('keydown', handleKeyDown);
     return () => {
       document.body.style.overflow = prevOverflow;
       window.removeEventListener('keydown', handleKeyDown);
     };
-  }, [isOpen]);
+  }, [isOpen, showLocationPicker]);
+
+  function closeComposer() {
+    setShowLocationPicker(false);
+    setIsOpen(false);
+  }
+
+  function openLocationPicker() {
+    setDraftLocation(selectedLocation);
+    setShowLocationPicker(true);
+  }
+
+  function confirmDraftLocation() {
+    if (!draftLocation) return;
+    onAttachLocation?.(draftLocation);
+    setShowLocationPicker(false);
+  }
 
   function openComposer(mode = 'text') {
     setIsOpen(true);
     setSuccessMsg('');
+    if (mode === 'location') {
+      openLocationPicker();
+      return;
+    }
+    setShowLocationPicker(false);
     setTimeout(() => {
       if (mode === 'image') {
         imageInputRef.current?.click();
@@ -197,6 +227,7 @@ function CreatePostForm({
       setContent('');
       setMediaItems([]);
       setMediaNotice('');
+      setShowLocationPicker(false);
       setIsOpen(false);
       setSuccessMsg('Đã đăng bài viết mới lên đầu bảng tin!');
       if (successTimerRef.current) clearTimeout(successTimerRef.current);
@@ -280,6 +311,15 @@ function CreatePostForm({
           <button
             type="button"
             className="fb-shortcut-btn"
+            onClick={() => openComposer('location')}
+          >
+            <MapPin size={18} color="#2563eb" aria-hidden="true" />
+            <span>Vị trí</span>
+          </button>
+
+          <button
+            type="button"
+            className="fb-shortcut-btn"
             onClick={() => openComposer('text')}
           >
             <Smile size={18} color="#d97706" aria-hidden="true" />
@@ -336,7 +376,7 @@ function CreatePostForm({
           role="dialog"
           aria-modal="true"
           aria-label="Tạo bài viết mới"
-          onClick={() => setIsOpen(false)}
+          onClick={closeComposer}
         >
           <div
             className="fb-composer-modal"
@@ -347,7 +387,7 @@ function CreatePostForm({
               <button
                 type="button"
                 className="share-close-btn"
-                onClick={() => setIsOpen(false)}
+                onClick={closeComposer}
                 aria-label="Đóng khung tạo bài viết"
               >
                 <X size={18} aria-hidden="true" />
@@ -572,35 +612,81 @@ function CreatePostForm({
                 )}
               </div>
 
-              {/* Location attachment row (FB "Check in" style) */}
+              {/* Location attachment row (inline picker inside modal, no jump to main page) */}
               <div className="composer-location-row">
-                {selectedLocation ? (
-                  <>
-                    <span className="composer-location-chip">
-                      <MapPin size={13} aria-hidden="true" />
-                      {formatLocation(selectedLocation)}
-                    </span>
+                <div className="composer-location-controls">
+                  {selectedLocation ? (
+                    <>
+                      <span className="composer-location-chip">
+                        <MapPin size={13} aria-hidden="true" />
+                        {formatLocation(selectedLocation)}
+                      </span>
+                      <button
+                        type="button"
+                        className="composer-location-open"
+                        onClick={openLocationPicker}
+                      >
+                        Đổi vị trí
+                      </button>
+                      <button
+                        type="button"
+                        className="composer-location-remove"
+                        onClick={() => {
+                          setShowLocationPicker(false);
+                          onClearAttachedLocation?.();
+                        }}
+                      >
+                        <X size={12} aria-hidden="true" />
+                        Gỡ vị trí
+                      </button>
+                    </>
+                  ) : (
                     <button
                       type="button"
-                      className="composer-location-remove"
-                      onClick={() => onClearAttachedLocation?.()}
+                      className="composer-location-open"
+                      onClick={() =>
+                        showLocationPicker ? setShowLocationPicker(false) : openLocationPicker()
+                      }
+                      aria-expanded={showLocationPicker}
                     >
-                      <X size={12} aria-hidden="true" />
-                      Gỡ vị trí
+                      <MapPin size={14} aria-hidden="true" />
+                      {showLocationPicker ? 'Ẩn bản đồ chọn vị trí' : 'Chọn vị trí trên bản đồ'}
                     </button>
-                  </>
-                ) : (
-                  <button
-                    type="button"
-                    className="composer-location-open"
-                    onClick={() => {
-                      setIsOpen(false);
-                      onOpenMapPicker?.();
-                    }}
-                  >
-                    <MapPin size={14} aria-hidden="true" />
-                    Chọn vị trí trên bản đồ
-                  </button>
+                  )}
+                </div>
+
+                {showLocationPicker && (
+                  <div className="composer-map-picker">
+                    <div className="composer-map-picker-head">
+                      <span>Chạm vào bản đồ hoặc tìm địa điểm</span>
+                      <strong className="composer-location-coords">
+                        {formatLocation(draftLocation)}
+                      </strong>
+                    </div>
+                    <MapView
+                      initialLocation={selectedLocation}
+                      onLocationChange={setDraftLocation}
+                      className="composer-map-container"
+                    />
+                    <div className="composer-map-picker-actions">
+                      <button
+                        type="button"
+                        className="btn btn-primary"
+                        onClick={confirmDraftLocation}
+                        disabled={!draftLocation}
+                      >
+                        <MapPin size={14} aria-hidden="true" />
+                        Xác nhận vị trí
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn-secondary"
+                        onClick={() => setShowLocationPicker(false)}
+                      >
+                        Hủy
+                      </button>
+                    </div>
+                  </div>
                 )}
               </div>
 
@@ -625,6 +711,18 @@ function CreatePostForm({
                     aria-label="Tải lên video"
                   >
                     <Video size={19} color="#e11d48" aria-hidden="true" />
+                  </button>
+                  <button
+                    type="button"
+                    className="fb-add-icon-btn"
+                    onClick={() =>
+                      showLocationPicker ? setShowLocationPicker(false) : openLocationPicker()
+                    }
+                    title="Đính kèm vị trí ngay trong khung đăng bài"
+                    aria-label="Đính kèm vị trí"
+                    aria-pressed={showLocationPicker}
+                  >
+                    <MapPin size={19} color="#2563eb" aria-hidden="true" />
                   </button>
                 </div>
               </div>

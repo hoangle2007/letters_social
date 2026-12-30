@@ -578,13 +578,8 @@ function App() {
           currentAvatar={currentAvatar}
           onOpenProfile={() => setShowProfileModal(true)}
           selectedLocation={attachedLocation}
+          onAttachLocation={setAttachedLocation}
           onClearAttachedLocation={() => setAttachedLocation(null)}
-          onOpenMapPicker={() => {
-            setShowMap(true);
-            setTimeout(() => {
-              document.getElementById('community-map-panel')?.scrollIntoView({ behavior: 'smooth' });
-            }, 80);
-          }}
         />
 
         <div className="api-status-panel" aria-live="polite">

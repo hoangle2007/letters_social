@@ -2896,7 +2896,14 @@ summary:focus-visible {
 @media (max-width: 600px) { .map-panel { padding: 14px; } .map-panel-header { flex-direction: column; } .map-container { height: 280px; } }
 .map-panel-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 0 0 12px; }
 .map-panel-confirmation { color: var(--color-accent); font-size: .85rem; font-weight: 700; }
-.composer-location-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px 12px; border: 1px dashed var(--color-border); border-radius: 12px; background: var(--color-surface-subtle); font-size: .85rem; }
+.composer-location-row { display: flex; flex-direction: column; gap: 10px; padding: 10px 12px; border: 1px dashed var(--color-border); border-radius: 12px; background: var(--color-surface-subtle); font-size: .85rem; }
+.composer-location-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.composer-map-picker { display: flex; flex-direction: column; gap: 10px; padding-top: 8px; border-top: 1px solid var(--color-border); }
+.composer-map-picker-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; color: var(--color-muted-fg); font-size: .8rem; }
+.composer-location-coords { color: var(--color-fg); font-variant-numeric: tabular-nums; }
+.composer-map-container { height: 260px; }
+.composer-map-picker-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+@media (max-width: 600px) { .composer-map-container { height: 220px; } }
 .composer-location-chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; color: var(--color-primary); background: color-mix(in srgb, var(--color-primary) 12%, transparent); font-weight: 700; font-size: .78rem; font-variant-numeric: tabular-nums; }
 .composer-location-remove { display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; border: 1px solid var(--color-border); border-radius: 999px; color: var(--color-heart); background: transparent; font-size: .78rem; font-weight: 700; cursor: pointer; }
 .composer-location-remove:hover { background: color-mix(in srgb, var(--color-heart) 10%, transparent); }

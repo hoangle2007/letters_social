@@ -7,11 +7,16 @@ import { hasMapboxToken, normalizeLocation } from '../services/mapLocation';
 
 const DEFAULT_CENTER = [106.7009, 10.7769];
 
-function MapView({ onLocationChange }) {
+function MapView({ onLocationChange, initialLocation = null, className = '' }) {
   const containerRef = useRef(null);
   const mapRef = useRef(null);
   const markerRef = useRef(null);
   const onLocationChangeRef = useRef(onLocationChange);
+  const initialCenterRef = useRef(
+    initialLocation && Number.isFinite(Number(initialLocation.lng)) && Number.isFinite(Number(initialLocation.lat))
+      ? [Number(initialLocation.lng), Number(initialLocation.lat)]
+      : DEFAULT_CENTER,
+  );
 
   useEffect(() => {
     onLocationChangeRef.current = onLocationChange;
@@ -22,18 +27,23 @@ function MapView({ onLocationChange }) {
   useEffect(() => {
     if (!hasMapboxToken(token) || !containerRef.current || mapRef.current) return undefined;
 
+    const startCenter = initialCenterRef.current;
     mapboxgl.accessToken = token;
     const map = new mapboxgl.Map({
       container: containerRef.current,
       style: 'mapbox://styles/mapbox/streets-v12',
-      center: DEFAULT_CENTER,
-      zoom: 11,
+      center: startCenter,
+      zoom: 12,
     });
     const marker = new mapboxgl.Marker({ color: '#e63946' })
-      .setLngLat(DEFAULT_CENTER)
+      .setLngLat(startCenter)
       .addTo(map);
-    const initialLocation = normalizeLocation(DEFAULT_CENTER);
-    onLocationChangeRef.current?.(initialLocation);
+    const initialLoc = normalizeLocation(startCenter);
+    onLocationChangeRef.current?.(initialLoc);
+
+    const resizeTimer = window.setTimeout(() => {
+      map.resize();
+    }, 120);
 
     const handleMapClick = (event) => {
       const location = { lng: event.lngLat.lng, lat: event.lngLat.lat };
@@ -62,6 +72,7 @@ function MapView({ onLocationChange }) {
     markerRef.current = marker;
 
     return () => {
+      window.clearTimeout(resizeTimer);
       map.off('click', handleMapClick);
       geocoder.off('result', handleResult);
       map.removeControl(geocoder);
@@ -76,7 +87,13 @@ function MapView({ onLocationChange }) {
     return <p className="map-token-alert" role="alert">Chưa cấu hình VITE_MAPBOX_TOKEN.</p>;
   }
 
-  return <div ref={containerRef} className="map-container" aria-label="Bản đồ chọn vị trí" />;
+  return (
+    <div
+      ref={containerRef}
+      className={`map-container ${className}`.trim()}
+      aria-label="Bản đồ chọn vị trí"
+    />
+  );
 }
 
 export default MapView;
