@@ -70,6 +70,7 @@ function App() {
   const [showApiLogs, setShowApiLogs] = useState(false);
   const [showMap, setShowMap] = useState(false);
   const [selectedLocation, setSelectedLocation] = useState(null);
+  const [attachedLocation, setAttachedLocation] = useState(null);
 
   const undoTimerRef = useRef(null);
   const apiAbortRef = useRef(null);
@@ -575,7 +576,7 @@ function App() {
           currentUser={currentUser}
           currentAvatar={currentAvatar}
           onOpenProfile={() => setShowProfileModal(true)}
-          selectedLocation={selectedLocation}
+          selectedLocation={attachedLocation}
         />
 
         <div className="api-status-panel" aria-live="polite">
@@ -696,6 +697,30 @@ function App() {
             <div className="map-panel-header">
               <div><h2 id="map-panel-title">Bản đồ cộng đồng</h2><p>Chọn vị trí để đính kèm vào bài viết mới.</p></div>
               <p className="map-panel-status" aria-live="polite">{formatLocation(selectedLocation)}</p>
+            </div>
+            <div className="map-panel-actions">
+              <button
+                type="button"
+                className="btn btn-primary"
+                onClick={() => setAttachedLocation(selectedLocation)}
+                disabled={!selectedLocation}
+              >
+                <MapPinned size={15} aria-hidden="true" />
+                Sử dụng vị trí này cho bài đăng
+              </button>
+              {attachedLocation && (
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  onClick={() => setAttachedLocation(null)}
+                >
+                  <RotateCcw size={15} aria-hidden="true" />
+                  Gỡ vị trí
+                </button>
+              )}
+              <span className="map-panel-confirmation" aria-live="polite">
+                {attachedLocation ? 'Đã gắn vị trí cho bài đăng tiếp theo.' : ''}
+              </span>
             </div>
             <MapView onLocationChange={setSelectedLocation} />
           </section>

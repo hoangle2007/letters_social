@@ -2876,7 +2876,7 @@ summary:focus-visible {
 @media (max-width: 640px) { .api-status-panel, .api-log-toolbar { align-items: stretch; flex-direction: column; } .api-status-actions { width: 100%; } .api-status-actions .btn { flex: 1; justify-content: center; } }
 
 
- .map-toggle-row { display: flex; justify-content: flex-end; margin: 14px 0 0; }
+.map-toggle-row { display: flex; justify-content: flex-end; margin: 14px 0 0; }
 .map-panel {
   margin: 18px 0;
   padding: 18px;
@@ -2894,3 +2894,5 @@ summary:focus-visible {
 .map-token-alert { margin: 0; padding: 18px; border: 1px dashed var(--color-primary); border-radius: 12px; color: var(--color-fg); background: var(--color-bg); }
 .location-pill { display: inline-flex; align-items: center; margin-left: 6px; padding: 2px 7px; border-radius: 999px; color: var(--color-primary); background: color-mix(in srgb, var(--color-primary) 12%, transparent); font-size: .72rem; font-weight: 700; }
 @media (max-width: 600px) { .map-panel { padding: 14px; } .map-panel-header { flex-direction: column; } .map-container { height: 280px; } }
+.map-panel-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 0 0 12px; }
+.map-panel-confirmation { color: var(--color-accent); font-size: .85rem; font-weight: 700; }
